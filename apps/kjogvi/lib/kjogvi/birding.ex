@@ -163,6 +163,18 @@ defmodule Kjogvi.Birding do
     |> tap_invalidate_logbook_cache(user.id)
   end
 
+  @doc """
+  Creates a checklist from an importer, which may set the provenance fields
+  (see `Checklist.import_changeset/2`).
+  """
+  def create_imported_checklist(user, attrs) do
+    %Checklist{}
+    |> Checklist.import_changeset(Map.put(attrs, :user_id, user.id))
+    |> Repo.insert()
+    |> tap_promote_observations()
+    |> tap_invalidate_logbook_cache(user.id)
+  end
+
   def update_checklist(checklist, attrs) do
     checklist
     |> Checklist.changeset(attrs)

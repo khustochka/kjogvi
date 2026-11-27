@@ -88,4 +88,8 @@ defmodule Kjogvi.Birding.Checklist.Query do
     from [..., checklist: c] in query,
       where: c.ebird_id in ^ebird_ids
   end
+
+  def select_ebird_ids(query) do
+    from [..., checklist: c] in query, select: c.ebird_id
+  end
 end

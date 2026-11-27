@@ -1,0 +1,279 @@
+defmodule Kjogvi.BirdnikTest do
+  use Kjogvi.DataCase, async: true
+
+  import Kjogvi.Factory
+
+  alias Kjogvi.Birding.Checklist
+  alias Kjogvi.Birdnik
+  alias Kjogvi.Birdnik.ExternalChecklist
+
+  defp preload_row(external_id, overrides \\ %{}) do
+    Map.merge(
+      %{
+        "external_id" => external_id,
+        "time" => "23 Sep 2026 7:15 AM",
+        "location" => "Brovary",
+        "county" => "Brovarskyi",
+        "state_prov" => "Kyiv, UA",
+        "url" => "https://ebird.org/checklist/#{external_id}"
+      },
+      overrides
+    )
+  end
+
+  defp external_checklist(user, attrs \\ %{}) do
+    Repo.insert!(
+      struct(
+        %ExternalChecklist{
+          user_id: user.id,
+          external_id: "S#{System.unique_integer([:positive])}"
+        },
+        attrs
+      )
+    )
+  end
+
+  defp user_with_book do
+    book = Ornitho.Factory.insert(:book)
+
+    mallard =
+      Ornitho.Factory.insert(:taxon, book: book, name_en: "Mallard", code: "mallar3")
+
+    user =
+      Kjogvi.AccountsFixtures.user_fixture(default_book_signature: "#{book.slug}/#{book.version}")
+
+    {user, Ornitho.Schema.Taxon.key(%{mallard | book: book})}
+  end
+
+  defp fetched(observations) do
+    %{
+      "observ_date" => "2026-09-19",
+      "start_time" => "07:05",
+      "protocol" => "Traveling",
+      "duration_minutes" => 95,
+      "distance_kms" => 3.2,
+      "area_acres" => nil,
+      "observers" => 1,
+      "notes" => nil,
+      "complete" => true,
+      "observations" => observations
+    }
+  end
+
+  defp mallard_obs(overrides \\ %{}) do
+    Map.merge(
+      %{
+        "name" => "Mallard",
+        "species_code" => "mallar3",
+        "count" => "12",
+        "comments" => "V",
+        "obs_id" => "OBS1"
+      },
+      overrides
+    )
+  end
+
+  describe "apply_preload/2" do
+    test "stores pushed checklists and broadcasts" do
+      user = Kjogvi.AccountsFixtures.user_fixture()
+      Birdnik.subscribe(user)
+
+      assert {:ok, 2} = Birdnik.apply_preload(user, [preload_row("S1"), preload_row("S2")])
+
+      assert [%{external_id: "S2"}, %{external_id: "S1", location_name: "Brovary"}] =
+               Birdnik.list_reviewable(user)
+
+      assert_received {:birdnik, :preloaded, 2}
+    end
+
+    test "keeps review state, removes stale pending, skips imported" do
+      user = Kjogvi.AccountsFixtures.user_fixture()
+      location = insert(:location)
+
+      kept = external_checklist(user, %{external_id: "S1", location_id: location.id})
+      external_checklist(user, %{external_id: "S2"})
+      external_checklist(user, %{external_id: "S3", status: :failed})
+
+      Kjogvi.BirdingFixtures.checklist_fixture(user: user, location_id: location.id)
+      |> Ecto.Changeset.change(ebird_id: "S4")
+      |> Repo.update!()
+
+      assert {:ok, 1} =
+               Birdnik.apply_preload(user, [
+                 preload_row("S1", %{"location" => "Renamed"}),
+                 preload_row("S4")
+               ])
+
+      assert [s3, s1] = Birdnik.list_reviewable(user)
+      assert s1.id == kept.id
+      assert s1.location_name == "Renamed"
+      assert s1.location_id == location.id
+      assert s3.external_id == "S3"
+    end
+
+    test "does not touch another user's checklists" do
+      user = Kjogvi.AccountsFixtures.user_fixture()
+      other = Kjogvi.AccountsFixtures.user_fixture()
+      external_checklist(other, %{external_id: "S1"})
+
+      Birdnik.apply_preload(user, [])
+
+      assert [%{external_id: "S1"}] = Birdnik.list_reviewable(other)
+    end
+  end
+
+  describe "request_import/2" do
+    test "requests checklists with a location and marks them requested" do
+      user = Kjogvi.AccountsFixtures.user_fixture()
+      location = insert(:location)
+      with_location = external_checklist(user, %{location_id: location.id})
+      external_checklist(user)
+
+      Req.Test.stub(Birdnik.Client, fn conn ->
+        assert conn.request_path == "/fetches"
+        assert Plug.Conn.get_req_header(conn, "authorization") == ["Bearer birdnik-token"]
+        {:ok, body, conn} = Plug.Conn.read_body(conn)
+
+        assert Jason.decode!(body) == %{
+                 "external_ids" => [with_location.external_id],
+                 "callback_url" => "http://cb"
+               }
+
+        Plug.Conn.send_resp(conn, 202, "")
+      end)
+
+      assert {:ok, [_]} = Birdnik.request_import(user, "http://cb")
+      assert Repo.reload!(with_location).status == :requested
+    end
+
+    test "marks checklists failed when Birdnik rejects the request" do
+      user = Kjogvi.AccountsFixtures.user_fixture()
+      checklist = external_checklist(user, %{location_id: insert(:location).id})
+
+      Req.Test.stub(Birdnik.Client, &Plug.Conn.send_resp(&1, 401, ""))
+
+      assert {:error, "Birdnik responded with 401."} = Birdnik.request_import(user, "http://cb")
+      assert %{status: :failed, error: "Birdnik responded with 401."} = Repo.reload!(checklist)
+    end
+
+    test "does nothing without checklists to import" do
+      user = Kjogvi.AccountsFixtures.user_fixture()
+      external_checklist(user)
+
+      assert {:ok, []} = Birdnik.request_import(user, "http://cb")
+    end
+  end
+
+  describe "request_preload/2" do
+    test "posts the callback URL" do
+      Req.Test.stub(Birdnik.Client, fn conn ->
+        assert conn.request_path == "/preloads"
+        Plug.Conn.send_resp(conn, 202, "")
+      end)
+
+      assert :ok = Birdnik.request_preload(Kjogvi.AccountsFixtures.user_fixture(), "http://cb")
+    end
+  end
+
+  describe "set_locations/2" do
+    test "sets and clears locations" do
+      user = Kjogvi.AccountsFixtures.user_fixture()
+      location = insert(:location)
+      a = external_checklist(user)
+      b = external_checklist(user, %{location_id: location.id})
+
+      Birdnik.set_locations(user, %{
+        to_string(a.id) => to_string(location.id),
+        to_string(b.id) => ""
+      })
+
+      assert Repo.reload!(a).location_id == location.id
+      assert Repo.reload!(b).location_id == nil
+    end
+  end
+
+  describe "import_checklist/3" do
+    test "creates a checklist at the picked location" do
+      {user, mallard_key} = user_with_book()
+      location = insert(:location)
+
+      external =
+        external_checklist(user, %{location_id: location.id, status: :requested})
+
+      Birdnik.subscribe(user)
+
+      assert {:ok, checklist} =
+               Birdnik.import_checklist(
+                 user,
+                 external.external_id,
+                 {:ok, fetched([mallard_obs()])}
+               )
+
+      checklist = Repo.preload(checklist, :observations)
+      assert checklist.ebird_id == external.external_id
+      assert checklist.location_id == location.id
+      assert checklist.user_id == user.id
+      assert checklist.effort_type == "TRAVEL"
+
+      assert [%{taxon_key: ^mallard_key, voice: true, ebird_obs_id: "OBS1"}] =
+               checklist.observations
+
+      assert Repo.reload!(external).status == :imported
+      assert_received {:birdnik, :checklist_updated, %{status: :imported}}
+    end
+
+    test "matches a taxon by species code when the name is unknown" do
+      {user, mallard_key} = user_with_book()
+      external = external_checklist(user, %{location_id: insert(:location).id})
+
+      assert {:ok, checklist} =
+               Birdnik.import_checklist(
+                 user,
+                 external.external_id,
+                 {:ok, fetched([mallard_obs(%{"name" => "Mallard (Northern)"})])}
+               )
+
+      assert [%{taxon_key: ^mallard_key}] = Repo.preload(checklist, :observations).observations
+    end
+
+    test "fails on unknown taxa" do
+      {user, _} = user_with_book()
+      external = external_checklist(user, %{location_id: insert(:location).id})
+      obs = mallard_obs(%{"name" => "Dodo", "species_code" => "dodo1"})
+
+      assert {:error, {:failed, "Unknown taxa: Dodo (dodo1)."}} =
+               Birdnik.import_checklist(user, external.external_id, {:ok, fetched([obs])})
+
+      assert %{status: :failed} = Repo.reload!(external)
+      assert Repo.aggregate(Checklist, :count) == 0
+    end
+
+    test "records an error pushed by Birdnik" do
+      user = Kjogvi.AccountsFixtures.user_fixture()
+      external = external_checklist(user, %{location_id: insert(:location).id})
+
+      assert {:error, {:failed, "Not found"}} =
+               Birdnik.import_checklist(user, external.external_id, {:error, "Not found"})
+
+      assert %{status: :failed, error: "Not found"} = Repo.reload!(external)
+    end
+
+    test "fails without a location" do
+      {user, _} = user_with_book()
+      external = external_checklist(user)
+
+      assert {:error, {:failed, "No location selected."}} =
+               Birdnik.import_checklist(user, external.external_id, {:ok, fetched([])})
+    end
+
+    test "rejects unknown and already imported checklists" do
+      user = Kjogvi.AccountsFixtures.user_fixture()
+      imported = external_checklist(user, %{status: :imported})
+
+      assert {:error, :not_found} = Birdnik.import_checklist(user, "S0", {:ok, fetched([])})
+
+      assert {:error, :already_imported} =
+               Birdnik.import_checklist(user, imported.external_id, {:ok, fetched([])})
+    end
+  end
+end

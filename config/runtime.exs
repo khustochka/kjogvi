@@ -216,6 +216,18 @@ if config_env() == :prod do
     api_key: System.get_env("LEGACY_API_KEY")
 end
 
+# Birdnik: BIRDNIK_API_TOKEN is what Kjogvi sends to Birdnik, BIRDNIK_CALLBACK_TOKEN
+# is what Birdnik sends back (Birdnik's QUAILS_API_TOKEN). BIRDNIK_CALLBACK_URL
+# overrides the base URL Birdnik calls back on (default: the endpoint URL), e.g.
+# http://host.docker.internal:4000 when Birdnik runs in Docker.
+if config_env() != :test do
+  config :kjogvi, Kjogvi.Birdnik,
+    url: System.get_env("BIRDNIK_API_URL"),
+    token: System.get_env("BIRDNIK_API_TOKEN"),
+    callback_token: System.get_env("BIRDNIK_CALLBACK_TOKEN"),
+    callback_url: System.get_env("BIRDNIK_CALLBACK_URL")
+end
+
 case config_env() do
   :dev ->
     config :kjogvi, :cache, enabled: System.get_env("DEV_CACHING") in ~w(true 1)

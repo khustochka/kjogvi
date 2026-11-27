@@ -1,0 +1,98 @@
+defmodule Kjogvi.Birdnik.ChecklistConverter do
+  @moduledoc """
+  Pure conversion of a checklist fetched by Birdnik (see `docs/birdnik.md` in
+  Birdnik) into `Kjogvi.Birding.Checklist.import_changeset/2` attrs.
+
+  Values arrive as shown on the eBird checklist page. Taxa are not resolved
+  here: each observation keeps its eBird `name` and `species_code` under
+  `:taxon` for the caller to turn into a `taxon_key`.
+
+  Conventions carried over from Quails:
+
+    * an observation commented "V", "heard" or "Heard only…" is marked `voice`,
+      and a lone "V" line is dropped from its notes;
+    * checklist notes starting with "ML" mark the checklist `motorless`, and
+      notes consisting of just "ML" are dropped.
+  """
+
+  @effort_by_protocol %{
+    "Traveling" => "TRAVEL",
+    "Stationary" => "STATIONARY",
+    "Incidental" => "INCIDENTAL",
+    "Area" => "AREA",
+    "Historical" => "HISTORICAL"
+  }
+
+  def checklist_attrs(external_id, data) do
+    notes = blank_to_nil(data["notes"])
+    {effort_type, effort_name} = effort(data["protocol"])
+
+    %{
+      ebird_id: external_id,
+      observ_date: data["observ_date"],
+      start_time: parse_time(data["start_time"]),
+      effort_type: effort_type,
+      effort_name: effort_name,
+      duration_minutes: data["duration_minutes"],
+      distance_kms: data["distance_kms"],
+      area_acres: data["area_acres"],
+      observers: observers(data["observers"]),
+      ebird_complete: data["complete"],
+      notes: if(notes && Regex.match?(~r/\AML\s*\z/, notes), do: nil, else: notes),
+      motorless: notes != nil and Regex.match?(~r/^ML/im, notes),
+      import_source: :ebird,
+      observations: Enum.map(data["observations"] || [], &observation_attrs/1)
+    }
+  end
+
+  defp observation_attrs(obs) do
+    notes = blank_to_nil(obs["comments"])
+    voice = voice?(notes)
+
+    %{
+      taxon: %{name: String.trim(obs["name"] || ""), code: obs["species_code"]},
+      quantity: blank_to_nil(obs["count"]),
+      voice: voice,
+      notes: if(voice, do: strip_voice_marker(notes), else: notes),
+      ebird_obs_id: obs["obs_id"],
+      import_source: :ebird
+    }
+  end
+
+  defp voice?(nil), do: false
+
+  defp voice?(notes) do
+    downcased = String.downcase(notes)
+    downcased in ["v", "heard"] or String.starts_with?(downcased, "heard only")
+  end
+
+  defp strip_voice_marker(notes) do
+    notes |> String.replace(~r/^\s*V\s*$\n*/im, "") |> blank_to_nil()
+  end
+
+  # An unrecognized protocol becomes OTHER, keeping its name.
+  defp effort(nil), do: {nil, nil}
+
+  defp effort(protocol) do
+    case Map.fetch(@effort_by_protocol, protocol) do
+      {:ok, effort_type} -> {effort_type, nil}
+      :error -> {"OTHER", protocol}
+    end
+  end
+
+  # eBird gives the party size; a solo checklist (1 or unset) leaves it blank.
+  defp observers(count) when is_integer(count) and count > 1, do: Integer.to_string(count)
+  defp observers(_), do: nil
+
+  defp parse_time(nil), do: nil
+  defp parse_time(hh_mm), do: Time.from_iso8601!(hh_mm <> ":00")
+
+  defp blank_to_nil(nil), do: nil
+
+  defp blank_to_nil(value) do
+    case String.trim(value) do
+      "" -> nil
+      trimmed -> trimmed
+    end
+  end
+end

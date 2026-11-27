@@ -2,10 +2,10 @@
 -- PostgreSQL database dump
 --
 
-\restrict Cy6Jk9EVeOarl1bKzePbvAkOf5vVEhYdpIhmbkziHUUWAB3Hi9t5gOT8JIrgWq3
+\restrict aEsWwbKA1y70KJT63BYLyZ9AOMjdzRLRcBXfG6H5o496cabSRSLZrkjHqbVchqt
 
 -- Dumped from database version 18.3 (Debian 18.3-1.pgdg13+1)
--- Dumped by pg_dump version 18.4
+-- Dumped by pg_dump version 18.6
 
 SET statement_timeout = 0;
 SET lock_timeout = 0;
@@ -474,6 +474,46 @@ CREATE SEQUENCE public.ebird_user_locations_id_seq
 --
 
 ALTER SEQUENCE public.ebird_user_locations_id_seq OWNED BY public.ebird_user_locations.id;
+
+
+--
+-- Name: external_checklists; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.external_checklists (
+    id bigint NOT NULL,
+    external_id character varying(255) NOT NULL,
+    "time" character varying(255),
+    location_name character varying(255),
+    county character varying(255),
+    state_prov character varying(255),
+    url character varying(255),
+    status character varying(255) DEFAULT 'pending'::character varying NOT NULL,
+    error text,
+    user_id bigint NOT NULL,
+    location_id bigint,
+    inserted_at timestamp without time zone NOT NULL,
+    updated_at timestamp without time zone NOT NULL
+);
+
+
+--
+-- Name: external_checklists_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.external_checklists_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: external_checklists_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.external_checklists_id_seq OWNED BY public.external_checklists.id;
 
 
 --
@@ -1029,6 +1069,13 @@ ALTER TABLE ONLY public.ebird_user_locations ALTER COLUMN id SET DEFAULT nextval
 
 
 --
+-- Name: external_checklists id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.external_checklists ALTER COLUMN id SET DEFAULT nextval('public.external_checklists_id_seq'::regclass);
+
+
+--
 -- Name: image_observations id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -1205,6 +1252,14 @@ ALTER TABLE ONLY public.ebird_locations
 
 ALTER TABLE ONLY public.ebird_user_locations
     ADD CONSTRAINT ebird_user_locations_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: external_checklists external_checklists_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.external_checklists
+    ADD CONSTRAINT external_checklists_pkey PRIMARY KEY (id);
 
 
 --
@@ -1509,6 +1564,20 @@ CREATE UNIQUE INDEX ebird_user_locations_user_id_ebird_loc_id_index ON public.eb
 
 
 --
+-- Name: external_checklists_location_id_index; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX external_checklists_location_id_index ON public.external_checklists USING btree (location_id);
+
+
+--
+-- Name: external_checklists_user_id_external_id_index; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX external_checklists_user_id_external_id_index ON public.external_checklists USING btree (user_id, external_id);
+
+
+--
 -- Name: image_observations_image_id_observation_id_index; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1797,6 +1866,22 @@ ALTER TABLE ONLY public.ebird_user_locations
 
 
 --
+-- Name: external_checklists external_checklists_location_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.external_checklists
+    ADD CONSTRAINT external_checklists_location_id_fkey FOREIGN KEY (location_id) REFERENCES public.locations(id) ON DELETE SET NULL;
+
+
+--
+-- Name: external_checklists external_checklists_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.external_checklists
+    ADD CONSTRAINT external_checklists_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
 -- Name: image_observations image_observations_image_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1952,7 +2037,7 @@ ALTER TABLE ONLY public.users_tokens
 -- PostgreSQL database dump complete
 --
 
-\unrestrict Cy6Jk9EVeOarl1bKzePbvAkOf5vVEhYdpIhmbkziHUUWAB3Hi9t5gOT8JIrgWq3
+\unrestrict aEsWwbKA1y70KJT63BYLyZ9AOMjdzRLRcBXfG6H5o496cabSRSLZrkjHqbVchqt
 
 INSERT INTO public."schema_migrations" (version) VALUES (20231216191458);
 INSERT INTO public."schema_migrations" (version) VALUES (20231224012458);
@@ -2005,3 +2090,4 @@ INSERT INTO public."schema_migrations" (version) VALUES (20260721035446);
 INSERT INTO public."schema_migrations" (version) VALUES (20260722215520);
 INSERT INTO public."schema_migrations" (version) VALUES (20260722221701);
 INSERT INTO public."schema_migrations" (version) VALUES (20260722230903);
+INSERT INTO public."schema_migrations" (version) VALUES (20261127193526);

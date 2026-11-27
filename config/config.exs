@@ -173,6 +173,9 @@ config :kjogvi, Kjogvi.Imports.Upload,
   adapter: Kjogvi.Imports.Upload.LocalAdapter,
   path: Path.expand("../tmp/imports", __DIR__)
 
+# Birdnik, the external checklists service; set at runtime (see runtime.exs).
+config :kjogvi, Kjogvi.Birdnik, url: nil, token: nil, callback_token: nil, callback_url: nil
+
 config :kjogvi, :email, registration_sender: {"Kjogvi User Management", "users@kjogvi.local"}
 
 config :kjogvi, Kjogvi.Legacy.Import,

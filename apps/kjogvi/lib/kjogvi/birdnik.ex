@@ -1,0 +1,332 @@
+defmodule Kjogvi.Birdnik do
+  @moduledoc """
+  Import of external checklists through Birdnik, an external checklists
+  service.
+
+  Every exchange is asynchronous: Kjógvi asks Birdnik (`Birdnik.Client`) to
+  preload or fetch, Birdnik answers `202`, and later pushes the result to a
+  callback URL that the web layer passes in and routes back here:
+
+    * **Preload** (`request_preload/2` → `apply_preload/2` / `preload_failed/2`):
+      Birdnik pushes the complete list of unsubmitted checklists,
+      stored as `ExternalChecklist`s for review.
+    * **Import** (`request_import/2` → `import_checklist/3`): the reviewed
+      checklists that have a location picked are fetched, and Birdnik pushes
+      each one, which becomes a `Kjogvi.Birding.Checklist` at that location.
+
+  Changes are broadcast on the user's topic (`subscribe/1`) as
+  `{:birdnik, :preloaded, count}`, `{:birdnik, :preload_failed, message}` and
+  `{:birdnik, :checklist_updated, external_checklist}`.
+  """
+
+  alias Kjogvi.Birding
+  alias Kjogvi.Birding.Checklist
+  alias Kjogvi.Birdnik.ChecklistConverter
+  alias Kjogvi.Birdnik.Client
+  alias Kjogvi.Birdnik.ExternalChecklist
+  alias Kjogvi.Birdnik.ExternalChecklist.Query
+  alias Kjogvi.Repo
+  alias Kjogvi.Util.PubSubTopic
+
+  def configured? do
+    url = Application.get_env(:kjogvi, Kjogvi.Birdnik, [])[:url]
+    is_binary(url) and url != ""
+  end
+
+  def subscribe(user) do
+    Phoenix.PubSub.subscribe(Kjogvi.PubSub, topic(user))
+  end
+
+  def list_reviewable(user) do
+    Query.base()
+    |> Query.by_user(user)
+    |> Query.reviewable()
+    |> Query.newest_first()
+    |> Repo.all()
+  end
+
+  def last_preload_at(user) do
+    Kjogvi.Cache.get(last_preload_key(user))
+  end
+
+  def request_preload(_user, callback_url) do
+    Client.request_preload(callback_url)
+  end
+
+  @doc """
+  Applies a preload: `rows` is the complete list of unsubmitted checklists, as
+  pushed by Birdnik. Checklists already imported are skipped; the rest are
+  upserted, keeping the review state (location, status) of existing ones.
+  Pending checklists missing from the list are removed.
+  """
+  def apply_preload(user, rows) do
+    rows =
+      rows
+      |> Enum.map(&preload_row/1)
+      |> Enum.reject(&(&1.external_id in [nil, ""]))
+      |> Enum.uniq_by(& &1.external_id)
+
+    pushed_ids = Enum.map(rows, & &1.external_id)
+    imported_ids = imported_ebird_ids(pushed_ids)
+    now = DateTime.utc_now()
+
+    entries =
+      for row <- rows, row.external_id not in imported_ids do
+        Map.merge(row, %{user_id: user.id, inserted_at: now, updated_at: now})
+      end
+
+    {:ok, _} =
+      Repo.transact(fn ->
+        Query.base()
+        |> Query.by_user(user)
+        |> Query.with_status(:pending)
+        |> Query.excluding_external_ids(pushed_ids)
+        |> Repo.delete_all()
+
+        {:ok,
+         Repo.insert_all(ExternalChecklist, entries,
+           on_conflict:
+             {:replace, (ExternalChecklist.preload_fields() -- [:external_id]) ++ [:updated_at]},
+           conflict_target: [:user_id, :external_id]
+         )}
+      end)
+
+    Kjogvi.Cache.put(last_preload_key(user), now)
+    broadcast(user, {:preloaded, length(entries)})
+    {:ok, length(entries)}
+  end
+
+  def preload_failed(user, message) do
+    broadcast(user, {:preload_failed, message})
+  end
+
+  @doc """
+  Saves the picked locations, `%{external_checklist_id => location_id}` with
+  form-style string values (blank clears the location).
+  """
+  def set_locations(user, selections) do
+    reviewable =
+      Query.base()
+      |> Query.by_user(user)
+      |> Query.reviewable()
+      |> Query.by_ids(Map.keys(selections))
+      |> Repo.all()
+
+    for external_checklist <- reviewable do
+      location_id = Map.fetch!(selections, to_string(external_checklist.id))
+
+      {:ok, _} =
+        external_checklist
+        |> ExternalChecklist.location_changeset(%{location_id: location_id})
+        |> Repo.update()
+    end
+
+    :ok
+  end
+
+  @doc """
+  Asks Birdnik to fetch the reviewable checklists that have a location picked.
+  They are marked `requested` first, as Birdnik may push results before it
+  responds; if the request fails they are marked `failed`.
+  """
+  def request_import(user, callback_url) do
+    checklists =
+      Query.base()
+      |> Query.by_user(user)
+      |> Query.reviewable()
+      |> Query.with_location()
+      |> Repo.all()
+
+    ids = Enum.map(checklists, & &1.id)
+
+    if ids == [] do
+      {:ok, []}
+    else
+      set_status(Query.by_ids(Query.base(), ids), :requested, nil)
+
+      case Client.request_fetch(Enum.map(checklists, & &1.external_id), callback_url) do
+        :ok ->
+          {:ok, checklists}
+
+        {:error, message} ->
+          Query.base()
+          |> Query.by_ids(ids)
+          |> Query.with_status(:requested)
+          |> set_status(:failed, message)
+
+          {:error, message}
+      end
+    end
+  end
+
+  @doc """
+  Imports a checklist pushed by Birdnik: `result` is `{:ok, data}` with the
+  fetched checklist, or `{:error, message}` when Birdnik could not fetch it.
+  A failure marks the external checklist `failed` and returns
+  `{:error, {:failed, message}}`.
+  """
+  def import_checklist(user, external_id, result) do
+    external_checklist =
+      Query.base()
+      |> Query.by_user(user)
+      |> Query.by_external_id(external_id)
+      |> Repo.one()
+
+    case external_checklist do
+      nil -> {:error, :not_found}
+      %ExternalChecklist{status: :imported} -> {:error, :already_imported}
+      external_checklist -> do_import(user, external_checklist, result)
+    end
+  end
+
+  defp do_import(user, external_checklist, {:error, message}) do
+    fail(user, external_checklist, message)
+  end
+
+  defp do_import(user, %ExternalChecklist{location_id: nil} = external_checklist, {:ok, _}) do
+    fail(user, external_checklist, "No location selected.")
+  end
+
+  defp do_import(user, external_checklist, {:ok, data}) do
+    attrs =
+      external_checklist.external_id
+      |> ChecklistConverter.checklist_attrs(data)
+      |> Map.put(:location_id, external_checklist.location_id)
+
+    with {:ok, attrs} <- resolve_taxa(user, attrs),
+         {:ok, {checklist, external_checklist}} <-
+           insert_checklist(user, external_checklist, attrs) do
+      broadcast(user, {:checklist_updated, external_checklist})
+      {:ok, checklist}
+    else
+      {:error, message} -> fail(user, external_checklist, message)
+    end
+  end
+
+  defp insert_checklist(user, external_checklist, attrs) do
+    Repo.transact(fn ->
+      with {:ok, checklist} <- Birding.create_imported_checklist(user, attrs),
+           {:ok, external_checklist} <-
+             external_checklist
+             |> Ecto.Changeset.change(status: :imported, error: nil)
+             |> Repo.update() do
+        {:ok, {checklist, external_checklist}}
+      end
+    end)
+    |> case do
+      {:error, %Ecto.Changeset{} = changeset} -> {:error, changeset_message(changeset)}
+      other -> other
+    end
+  end
+
+  # eBird species codes are shared by a species and its subspecies, so the
+  # common name is matched first.
+  defp resolve_taxa(user, attrs) do
+    case Kjogvi.Accounts.default_book(user) do
+      nil ->
+        {:error, "No default taxonomy book."}
+
+      book ->
+        taxa = Ornitho.Finder.Taxon.all(book)
+        by_name = Map.new(taxa, &{&1.name_en, &1})
+        by_code = Map.new(taxa, &{&1.code, &1})
+
+        {observations, unknown} =
+          Enum.reduce(attrs.observations, {[], []}, fn obs, {resolved, unknown} ->
+            case by_name[obs.taxon.name] || by_code[obs.taxon.code] do
+              nil ->
+                {resolved, ["#{obs.taxon.name} (#{obs.taxon.code})" | unknown]}
+
+              taxon ->
+                key = Ornitho.Schema.Taxon.key(%{taxon | book: book})
+                {[obs |> Map.delete(:taxon) |> Map.put(:taxon_key, key) | resolved], unknown}
+            end
+          end)
+
+        case unknown do
+          [] -> {:ok, %{attrs | observations: Enum.reverse(observations)}}
+          _ -> {:error, "Unknown taxa: #{unknown |> Enum.reverse() |> Enum.join(", ")}."}
+        end
+    end
+  end
+
+  defp fail(user, external_checklist, message) do
+    {:ok, external_checklist} =
+      external_checklist
+      |> Ecto.Changeset.change(status: :failed, error: message)
+      |> Repo.update()
+
+    broadcast(user, {:checklist_updated, external_checklist})
+    {:error, {:failed, message}}
+  end
+
+  defp set_status(query, status, error) do
+    {_, updated} =
+      query
+      |> Query.select_all()
+      |> Repo.update_all(set: [status: status, error: error, updated_at: DateTime.utc_now()])
+
+    for external_checklist <- updated do
+      broadcast_to_user_id(external_checklist.user_id, {:checklist_updated, external_checklist})
+    end
+  end
+
+  defp imported_ebird_ids([]), do: []
+
+  defp imported_ebird_ids(ebird_ids) do
+    Checklist
+    |> Birding.Checklist.Query.as_checklist()
+    |> Birding.Checklist.Query.with_ebird_ids(ebird_ids)
+    |> Birding.Checklist.Query.select_ebird_ids()
+    |> Repo.all()
+  end
+
+  defp preload_row(row) do
+    %{
+      external_id: row["external_id"],
+      time: row["time"],
+      location_name: row["location"],
+      county: row["county"],
+      state_prov: row["state_prov"],
+      url: row["url"]
+    }
+  end
+
+  defp changeset_message(changeset) do
+    changeset
+    |> Ecto.Changeset.traverse_errors(fn {msg, opts} ->
+      Regex.replace(~r"%{(\w+)}", msg, fn _, key ->
+        opts |> Keyword.get(String.to_existing_atom(key), key) |> to_string()
+      end)
+    end)
+    |> flatten_errors()
+    |> Enum.join("; ")
+  end
+
+  defp flatten_errors(errors, prefix \\ nil) do
+    Enum.flat_map(errors, fn
+      {field, messages} when is_list(messages) ->
+        Enum.flat_map(messages, fn
+          message when is_binary(message) -> ["#{label(prefix, field)} #{message}"]
+          nested when is_map(nested) -> flatten_errors(nested, label(prefix, field))
+        end)
+
+      {field, nested} when is_map(nested) ->
+        flatten_errors(nested, label(prefix, field))
+    end)
+  end
+
+  defp label(nil, field), do: to_string(field)
+  defp label(prefix, field), do: "#{prefix}.#{field}"
+
+  defp broadcast(user, event), do: broadcast_to_user_id(user.id, event)
+
+  defp broadcast_to_user_id(user_id, event) do
+    Phoenix.PubSub.broadcast(Kjogvi.PubSub, topic(user_id), Tuple.insert_at(event, 0, :birdnik))
+  end
+
+  defp topic(%{id: user_id}), do: topic(user_id)
+  defp topic(user_id), do: PubSubTopic.for_key({:birdnik, user_id})
+
+  defp last_preload_key(user), do: {:birdnik_last_preload, user.id}
+end

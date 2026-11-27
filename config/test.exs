@@ -62,6 +62,12 @@ config :kjogvi, Kjogvi.Imports.Upload, path: Path.join(System.tmp_dir!(), "kjogv
 # and driven explicitly via `Oban.drain_queue/2`.
 config :kjogvi, Oban, testing: :manual
 
+config :kjogvi, Kjogvi.Birdnik,
+  url: "http://birdnik.test",
+  token: "birdnik-token",
+  callback_token: "birdnik-callback-token",
+  req_options: [plug: {Req.Test, Kjogvi.Birdnik.Client}]
+
 # In test we don't send emails
 config :kjogvi, Kjogvi.Mailer, adapter: Swoosh.Adapters.Test
 

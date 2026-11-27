@@ -118,6 +118,7 @@ defmodule Kjogvi.Birding.Checklist do
     checklist
     |> changeset(attrs)
     |> cast(attrs, [:ebird_id, :import_source])
+    |> unique_constraint(:ebird_id)
     |> cast_assoc(:observations, with: &Kjogvi.Birding.Observation.import_changeset/2)
   end
 
