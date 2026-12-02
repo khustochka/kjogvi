@@ -86,6 +86,18 @@ defmodule Kjogvi.BirdnikTest do
       assert_received {:birdnik, :preloaded, 2}
     end
 
+    test "records the preload time" do
+      user = Kjogvi.AccountsFixtures.user_fixture()
+      assert Birdnik.last_preload_at(user) == nil
+
+      Birdnik.apply_preload(user, [])
+      first = Birdnik.last_preload_at(user)
+      assert %DateTime{} = first
+
+      Birdnik.apply_preload(user, [])
+      assert DateTime.after?(Birdnik.last_preload_at(user), first)
+    end
+
     test "keeps review state, removes stale pending, skips imported" do
       user = Kjogvi.AccountsFixtures.user_fixture()
       location = insert(:location)
@@ -252,10 +264,16 @@ defmodule Kjogvi.BirdnikTest do
       user = Kjogvi.AccountsFixtures.user_fixture()
       external = external_checklist(user, %{location_id: insert(:location).id})
 
-      assert {:error, {:failed, "Not found"}} =
-               Birdnik.import_checklist(user, external.external_id, {:error, "Not found"})
+      {result, log} =
+        ExUnit.CaptureLog.with_log(fn ->
+          Birdnik.import_checklist(user, external.external_id, {:error, "Timeout"})
+        end)
 
-      assert %{status: :failed, error: "Not found"} = Repo.reload!(external)
+      assert {:error, {:failed, "Birdnik could not fetch the checklist from eBird."}} = result
+      assert log =~ "Timeout"
+
+      assert %{status: :failed, error: "Birdnik could not fetch the checklist from eBird."} =
+               Repo.reload!(external)
     end
 
     test "fails without a location" do

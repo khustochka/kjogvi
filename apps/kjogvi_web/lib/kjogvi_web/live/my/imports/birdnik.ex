@@ -1,0 +1,254 @@
+defmodule KjogviWeb.Live.My.Imports.Birdnik do
+  @moduledoc """
+  Review and import of external checklists from Birdnik (`Kjogvi.Birdnik`).
+
+  Preload and import requests are answered by Birdnik asynchronously, through
+  the external checklists API
+  (`KjogviWeb.Api.ExternalChecklistsController`); the component follows
+  the results broadcast on the user's Birdnik topic. A location picked for a
+  checklist is saved right away.
+  """
+
+  use KjogviWeb, :live_component
+
+  alias Kjogvi.Birdnik
+  alias Kjogvi.Birdnik.ExternalChecklist
+  alias Kjogvi.Geo.Location
+  alias KjogviWeb.Live.Components.LocationAutocomplete
+
+  @component_id "birdnik-import"
+
+  def on_mount(:attach, _params, _session, socket) do
+    {:cont, attach_hook(socket, :birdnik_events, :handle_info, &handle_event_message/2)}
+  end
+
+  defp handle_event_message({:birdnik, _, _} = event, socket) do
+    send_update(__MODULE__, id: @component_id, birdnik_event: event)
+    {:halt, socket}
+  end
+
+  defp handle_event_message(_msg, socket), do: {:cont, socket}
+
+  def update(
+        %{autocomplete_select: %{params: %{"checklist_id" => id, "result" => location}}},
+        socket
+      ) do
+    {:ok, save_location(socket, id, location)}
+  end
+
+  def update(%{autocomplete_clear: %{params: %{"checklist_id" => id}}}, socket) do
+    {:ok, save_location(socket, id, nil)}
+  end
+
+  def update(%{birdnik_event: {:birdnik, :preloaded, count}}, socket) do
+    {:ok,
+     socket
+     |> assign_list()
+     |> assign(:message, {:info, "Preload done: #{count} checklists."})}
+  end
+
+  def update(%{birdnik_event: {:birdnik, :preload_failed, error}}, socket) do
+    {:ok, assign(socket, :message, {:error, "Preload failed: #{error}"})}
+  end
+
+  # The broadcast checklist lacks the preloaded location, so the listed one's is kept.
+  def update(%{birdnik_event: {:birdnik, :checklist_updated, updated}}, socket) do
+    checklists =
+      Enum.map(socket.assigns.checklists, fn
+        %{id: id} = listed when id == updated.id -> %{updated | location: listed.location}
+        listed -> listed
+      end)
+
+    {:ok, assign(socket, :checklists, checklists)}
+  end
+
+  def update(%{id: id, user: user, scope: scope}, socket) do
+    {:ok,
+     socket
+     |> assign(:id, id)
+     |> assign(:user, user)
+     |> assign(:scope, scope)
+     |> assign_new(:message, fn -> nil end)
+     |> assign_new(:checklists, fn ->
+       Birdnik.subscribe(user)
+       Birdnik.list_reviewable(user)
+     end)
+     |> assign(:last_preload_at, Birdnik.last_preload_at(user))}
+  end
+
+  def handle_event("preload", _params, %{assigns: %{user: user}} = socket) do
+    message =
+      case Birdnik.request_preload(
+             user,
+             callback_url(~p"/api/external_checklists/users/#{user.id}/preloads")
+           ) do
+        :ok -> {:busy, "Waiting for Birdnik to preload the checklists…"}
+        {:error, error} -> {:error, "Preload request failed: #{error}"}
+      end
+
+    {:noreply, assign(socket, :message, message)}
+  end
+
+  def handle_event("import", _params, %{assigns: %{user: user}} = socket) do
+    message =
+      case Birdnik.request_import(
+             user,
+             callback_url(~p"/api/external_checklists/users/#{user.id}/checklists")
+           ) do
+        {:ok, []} -> {:info, "No checklists with a location to import."}
+        {:ok, checklists} -> {:info, "Import of #{length(checklists)} checklists requested."}
+        {:error, error} -> {:error, "Import request failed: #{error}"}
+      end
+
+    {:noreply, assign(socket, :message, message)}
+  end
+
+  def render(assigns) do
+    ~H"""
+    <div>
+      <div class="flex flex-wrap items-center gap-x-6 gap-y-2 mb-4">
+        <.button
+          id="birdnik-preload"
+          phx-click="preload"
+          phx-target={@myself}
+          phx-disable-with="Requesting…"
+        >
+          Preload
+        </.button>
+        <p id="birdnik-last-preload" class="text-sm text-zinc-600">
+          Last preloaded: {format_preload_time(@last_preload_at)}
+        </p>
+      </div>
+
+      <div id="birdnik-message" role="status" aria-live="polite">
+        <div
+          :if={@message}
+          class={["mb-6 flex items-start gap-2.5 rounded-lg px-4 py-3", message_class(@message)]}
+        >
+          <.icon name={message_icon(@message)} class={message_icon_class(@message)} />
+          <p class="text-sm">{message_text(@message)}</p>
+        </div>
+      </div>
+
+      <p :if={@checklists == []} id="birdnik-empty">No checklists to review.</p>
+
+      <ul :if={@checklists != []} id="birdnik-checklists" class="space-y-4 mb-6">
+        <li
+          :for={checklist <- @checklists}
+          id={"birdnik-checklist-#{checklist.id}"}
+          class="border-t border-slate-200 pt-4"
+        >
+          <div class="flex flex-wrap items-baseline justify-between gap-x-4">
+            <a href={ExternalChecklist.link_url(checklist)} target="_blank" rel="noopener">{checklist.external_id}</a>
+            <span id={"birdnik-checklist-#{checklist.id}-status"} class="text-sm">
+              <span class={["whitespace-nowrap font-medium", status_class(checklist)]}>
+                <.icon name={status_icon(checklist)} class={status_icon_class(checklist)} />
+                {status_text(checklist)}
+              </span>
+              <span :if={checklist.status == :failed} class="block text-red-700">
+                {checklist.error}
+              </span>
+            </span>
+          </div>
+          <p class="text-sm">
+            {checklist.time} · {place(checklist)}
+          </p>
+          <div :if={checklist.status != :imported} class="mt-2">
+            <LocationAutocomplete.location_autocomplete
+              id={"birdnik-location-#{checklist.id}"}
+              label="Location"
+              compact
+              current_value={location_display(checklist)}
+              on_select_event="birdnik_location"
+              on_select_params={%{"checklist_id" => checklist.id}}
+              notify_to={{__MODULE__, @id}}
+              scope={@scope}
+              filter={Location.Filter.for_checklist_input()}
+            />
+          </div>
+        </li>
+      </ul>
+
+      <.button
+        :if={@checklists != []}
+        id="birdnik-import"
+        phx-click="import"
+        phx-target={@myself}
+        phx-disable-with="Requesting…"
+      >
+        Import
+      </.button>
+    </div>
+    """
+  end
+
+  defp save_location(%{assigns: %{user: user}} = socket, id, location) do
+    :ok = Birdnik.set_locations(user, %{to_string(id) => location && location.id})
+
+    checklists =
+      Enum.map(socket.assigns.checklists, fn
+        %{id: ^id} = checklist ->
+          %{checklist | location_id: location && location.id, location: location}
+
+        checklist ->
+          checklist
+      end)
+
+    assign(socket, :checklists, checklists)
+  end
+
+  defp assign_list(%{assigns: %{user: user}} = socket) do
+    socket
+    |> assign(:checklists, Birdnik.list_reviewable(user))
+    |> assign(:last_preload_at, Birdnik.last_preload_at(user))
+  end
+
+  defp callback_url(path) do
+    String.trim_trailing(Birdnik.callback_base_url() || KjogviWeb.Endpoint.url(), "/") <> path
+  end
+
+  defp place(checklist) do
+    [checklist.location_name, checklist.county, checklist.state_prov]
+    |> Enum.reject(&is_nil/1)
+    |> Enum.join(", ")
+  end
+
+  defp location_display(%{location: %Location{} = location}),
+    do: Location.long_name(:private, location)
+
+  defp location_display(_checklist), do: ""
+
+  defp status_text(%{status: :pending}), do: "Pending"
+  defp status_text(%{status: :requested}), do: "Requested"
+  defp status_text(%{status: :imported}), do: "Imported"
+  defp status_text(%{status: :failed}), do: "Failed"
+
+  defp status_icon(%{status: :pending}), do: "hero-clock-solid"
+  defp status_icon(%{status: :requested}), do: "hero-arrow-path"
+  defp status_icon(%{status: :imported}), do: "hero-check-circle-solid"
+  defp status_icon(%{status: :failed}), do: "hero-exclamation-circle-solid"
+
+  defp status_icon_class(%{status: :requested}), do: "h-5 w-5 animate-spin"
+  defp status_icon_class(_checklist), do: "h-5 w-5"
+
+  defp status_class(%{status: :pending}), do: "text-zinc-500"
+  defp status_class(%{status: :requested}), do: "text-sky-600"
+  defp status_class(%{status: :imported}), do: "text-forest-500"
+  defp status_class(%{status: :failed}), do: "text-red-600"
+
+  defp message_text({_kind, text}), do: text
+
+  defp message_icon({:busy, _}), do: "hero-arrow-path"
+  defp message_icon({:info, _}), do: "hero-check-circle"
+  defp message_icon({:error, _}), do: "hero-exclamation-circle"
+
+  defp message_icon_class({:busy, _}), do: "mt-0.5 h-5 w-5 shrink-0 animate-spin"
+  defp message_icon_class(_message), do: "mt-0.5 h-5 w-5 shrink-0"
+
+  defp message_class({:busy, _}), do: "bg-sky-50 text-sky-800"
+  defp message_class({:info, _}), do: "bg-forest-50 text-forest-800"
+  defp message_class({:error, _}), do: "bg-rose-50 text-rose-900"
+
+  defp format_preload_time(nil), do: "unknown"
+  defp format_preload_time(datetime), do: Calendar.strftime(datetime, "%-d %b %Y %H:%M UTC")
+end

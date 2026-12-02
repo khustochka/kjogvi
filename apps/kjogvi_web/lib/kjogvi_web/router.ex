@@ -237,10 +237,13 @@ defmodule KjogviWeb.Router do
       ]
   end
 
-  # Other scopes may use custom stacks.
-  # scope "/api", KjogviWeb do
-  #   pipe_through :api
-  # end
+  # External checklists API, called by Birdnik (see `Kjogvi.Birdnik`).
+  scope "/api/external_checklists", KjogviWeb.Api do
+    pipe_through [:api, :require_external_checklists_token]
+
+    post "/users/:user_id/preloads", ExternalChecklistsController, :preload
+    post "/users/:user_id/checklists", ExternalChecklistsController, :checklist
+  end
 
   # DEV ROUTES
 

@@ -19,19 +19,32 @@ defmodule Kjogvi.Birdnik do
   `{:birdnik, :checklist_updated, external_checklist}`.
   """
 
+  require Logger
+
   alias Kjogvi.Birding
   alias Kjogvi.Birding.Checklist
   alias Kjogvi.Birdnik.ChecklistConverter
   alias Kjogvi.Birdnik.Client
   alias Kjogvi.Birdnik.ExternalChecklist
   alias Kjogvi.Birdnik.ExternalChecklist.Query
+  alias Kjogvi.Birdnik.ExternalChecklistPreload
   alias Kjogvi.Repo
   alias Kjogvi.Util.PubSubTopic
 
-  def configured? do
-    url = Application.get_env(:kjogvi, Kjogvi.Birdnik, [])[:url]
-    is_binary(url) and url != ""
-  end
+  @preload_error "Birdnik could not load checklists from eBird."
+  @fetch_error "Birdnik could not fetch the checklist from eBird."
+
+  def configured?, do: present?(config(:url))
+
+  @doc """
+  The token Birdnik sends on callbacks; nil when unset.
+  """
+  def callback_token, do: blank_to_nil(config(:callback_token))
+
+  @doc """
+  The base URL Birdnik calls back on, overriding the endpoint URL; nil when unset.
+  """
+  def callback_base_url, do: blank_to_nil(config(:callback_url))
 
   def subscribe(user) do
     Phoenix.PubSub.subscribe(Kjogvi.PubSub, topic(user))
@@ -42,11 +55,15 @@ defmodule Kjogvi.Birdnik do
     |> Query.by_user(user)
     |> Query.reviewable()
     |> Query.newest_first()
+    |> Kjogvi.Geo.Location.Query.preload_levels()
     |> Repo.all()
   end
 
   def last_preload_at(user) do
-    Kjogvi.Cache.get(last_preload_key(user))
+    case Repo.get_by(ExternalChecklistPreload, user_id: user.id) do
+      %ExternalChecklistPreload{preloaded_at: preloaded_at} -> preloaded_at
+      nil -> nil
+    end
   end
 
   def request_preload(_user, callback_url) do
@@ -83,6 +100,11 @@ defmodule Kjogvi.Birdnik do
         |> Query.excluding_external_ids(pushed_ids)
         |> Repo.delete_all()
 
+        Repo.insert!(%ExternalChecklistPreload{user_id: user.id, preloaded_at: now},
+          on_conflict: [set: [preloaded_at: now]],
+          conflict_target: :user_id
+        )
+
         {:ok,
          Repo.insert_all(ExternalChecklist, entries,
            on_conflict:
@@ -91,13 +113,17 @@ defmodule Kjogvi.Birdnik do
          )}
       end)
 
-    Kjogvi.Cache.put(last_preload_key(user), now)
     broadcast(user, {:preloaded, length(entries)})
     {:ok, length(entries)}
   end
 
+  @doc """
+  Handles a preload failure reported by Birdnik. Its message is a raw
+  scraper error, so it is only logged; subscribers get `@preload_error`.
+  """
   def preload_failed(user, message) do
-    broadcast(user, {:preload_failed, message})
+    Logger.warning("Birdnik preload failed for user #{user.id}: #{message}")
+    broadcast(user, {:preload_failed, @preload_error})
   end
 
   @doc """
@@ -179,8 +205,10 @@ defmodule Kjogvi.Birdnik do
     end
   end
 
+  # Birdnik's message is a raw scraper error, so it is only logged.
   defp do_import(user, external_checklist, {:error, message}) do
-    fail(user, external_checklist, message)
+    Logger.warning("Birdnik could not fetch #{external_checklist.external_id}: #{message}")
+    fail(user, external_checklist, @fetch_error)
   end
 
   defp do_import(user, %ExternalChecklist{location_id: nil} = external_checklist, {:ok, _}) do
@@ -328,5 +356,9 @@ defmodule Kjogvi.Birdnik do
   defp topic(%{id: user_id}), do: topic(user_id)
   defp topic(user_id), do: PubSubTopic.for_key({:birdnik, user_id})
 
-  defp last_preload_key(user), do: {:birdnik_last_preload, user.id}
+  defp config(key), do: Application.get_env(:kjogvi, Kjogvi.Birdnik, [])[key]
+
+  defp present?(value), do: is_binary(value) and value != ""
+
+  defp blank_to_nil(value), do: if(present?(value), do: value)
 end

@@ -33,6 +33,9 @@ defmodule KjogviWeb.Live.Components.LocationAutocomplete do
   attr :clear_on_select, :boolean, default: false
   attr :keep_focus_on_select, :boolean, default: false
 
+  # Routes selections into a LiveComponent instead of the LiveView (see `Autocomplete`).
+  attr :notify_to, :any, default: nil
+
   # Scope whose visible locations the search is restricted to.
   attr :scope, Kjogvi.Scope, required: true
 
@@ -59,6 +62,7 @@ defmodule KjogviWeb.Live.Components.LocationAutocomplete do
       errors={@errors}
       clear_on_select={@clear_on_select}
       keep_focus_on_select={@keep_focus_on_select}
+      notify_to={@notify_to}
     >
       <:result :let={%{result: result, term: term}}>
         <Highlight.highlighted_text text={Location.long_name(:private, result)} term={term} />

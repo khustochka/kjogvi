@@ -1,0 +1,136 @@
+defmodule KjogviWeb.Live.My.Imports.BirdnikTest do
+  use KjogviWeb.ConnCase, async: true
+
+  @moduletag :capture_log
+
+  import Phoenix.LiveViewTest
+  import Kjogvi.Factory
+
+  alias Kjogvi.Birdnik
+  alias Kjogvi.Birdnik.ExternalChecklist
+  alias Kjogvi.Repo
+
+  setup %{conn: conn} do
+    admin = Kjogvi.AccountsFixtures.admin_fixture()
+    %{conn: login_user(conn, admin), admin: admin}
+  end
+
+  # Broadcasts reach the component through `send_update/3`, a message the LiveView
+  # sends itself; a second render waits for it.
+  defp flush_render(lv) do
+    _ = render(lv)
+    render(lv)
+  end
+
+  defp external_checklist(user, attrs \\ %{}) do
+    Repo.insert!(
+      struct(
+        %ExternalChecklist{
+          user_id: user.id,
+          external_id: "S#{System.unique_integer([:positive])}",
+          time: "23 Sep 2026 7:15 AM",
+          location_name: "Brovary"
+        },
+        attrs
+      )
+    )
+  end
+
+  test "is not shown to a non-admin", %{conn: conn} do
+    {:ok, lv, _html} =
+      conn
+      |> login_user(Kjogvi.AccountsFixtures.user_fixture())
+      |> live(~p"/my/imports")
+
+    refute has_element?(lv, "#birdnik-preload")
+  end
+
+  test "lists reviewable checklists", %{conn: conn, admin: admin} do
+    checklist = external_checklist(admin)
+    imported = external_checklist(admin, %{status: :imported})
+
+    {:ok, lv, _html} = live(conn, ~p"/my/imports")
+
+    assert has_element?(lv, "#birdnik-checklist-#{checklist.id}", checklist.external_id)
+    assert has_element?(lv, "#birdnik-checklist-#{checklist.id}", "Brovary")
+    refute has_element?(lv, "#birdnik-checklist-#{imported.id}")
+  end
+
+  test "saves a picked location", %{conn: conn, admin: admin} do
+    checklist = external_checklist(admin)
+    location = insert(:location, name_en: "Zhukiv Island")
+
+    {:ok, lv, _html} = live(conn, ~p"/my/imports")
+
+    lv |> element("#birdnik-location-#{checklist.id}") |> render_keyup(%{"value" => "Zhukiv"})
+    lv |> element("#birdnik-location-#{checklist.id}-result-0") |> render_click()
+    flush_render(lv)
+
+    assert Repo.reload!(checklist).location_id == location.id
+  end
+
+  test "requests a preload with the callback URL", %{conn: conn, admin: admin} do
+    test_pid = self()
+
+    Req.Test.stub(Birdnik.Client, fn conn ->
+      {:ok, body, conn} = Plug.Conn.read_body(conn)
+      send(test_pid, {:requested, conn.request_path, Jason.decode!(body)})
+      Plug.Conn.send_resp(conn, 202, "")
+    end)
+
+    {:ok, lv, _html} = live(conn, ~p"/my/imports")
+    Req.Test.allow(Birdnik.Client, self(), lv.pid)
+
+    lv |> element("#birdnik-preload") |> render_click()
+
+    assert_received {:requested, "/preloads", %{"callback_url" => callback_url}}
+    assert String.ends_with?(callback_url, "/api/external_checklists/users/#{admin.id}/preloads")
+    assert has_element?(lv, "#birdnik-message", "Waiting for Birdnik to preload the checklists")
+  end
+
+  test "shows a failed request", %{conn: conn} do
+    Req.Test.stub(Birdnik.Client, &Plug.Conn.send_resp(&1, 500, ""))
+
+    {:ok, lv, _html} = live(conn, ~p"/my/imports")
+    Req.Test.allow(Birdnik.Client, self(), lv.pid)
+
+    lv |> element("#birdnik-preload") |> render_click()
+
+    assert has_element?(
+             lv,
+             "#birdnik-message",
+             "Preload request failed: Birdnik responded with 500."
+           )
+  end
+
+  test "requests import of checklists with a location", %{conn: conn, admin: admin} do
+    checklist = external_checklist(admin, %{location_id: insert(:location).id})
+    Req.Test.stub(Birdnik.Client, &Plug.Conn.send_resp(&1, 202, ""))
+
+    {:ok, lv, _html} = live(conn, ~p"/my/imports")
+    Req.Test.allow(Birdnik.Client, self(), lv.pid)
+
+    lv |> element("#birdnik-import") |> render_click()
+
+    assert has_element?(lv, "#birdnik-message", "Import of 1 checklists requested.")
+    assert has_element?(lv, "#birdnik-checklist-#{checklist.id}-status", "Requested")
+  end
+
+  test "follows preload and checklist updates", %{conn: conn, admin: admin} do
+    checklist = external_checklist(admin)
+    {:ok, lv, _html} = live(conn, ~p"/my/imports")
+
+    Birdnik.import_checklist(admin, checklist.external_id, {:error, "Not found"})
+    flush_render(lv)
+
+    status = "#birdnik-checklist-#{checklist.id}-status"
+    assert has_element?(lv, status, "Failed")
+    assert has_element?(lv, status, "Birdnik could not fetch the checklist from eBird.")
+
+    {:ok, _} = Birdnik.apply_preload(admin, [%{"external_id" => "S99", "location" => "Kyiv"}])
+    flush_render(lv)
+    assert has_element?(lv, "#birdnik-message", "Preload done: 1 checklists.")
+    refute has_element?(lv, "#birdnik-last-preload", "unknown")
+    assert has_element?(lv, "#birdnik-checklists li", "Kyiv")
+  end
+end

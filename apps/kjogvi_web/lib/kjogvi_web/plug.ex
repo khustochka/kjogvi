@@ -40,6 +40,25 @@ defmodule KjogviWeb.Plug do
   end
 
   @doc """
+  Lets through only requests bearing Birdnik's callback token
+  (`Kjogvi.Birdnik.callback_token/0`); with no token configured, none pass.
+  """
+  def require_external_checklists_token(conn, _opts) do
+    expected = Kjogvi.Birdnik.callback_token()
+
+    with ["Bearer " <> token] when is_binary(expected) <- get_req_header(conn, "authorization"),
+         true <- Plug.Crypto.secure_compare(token, expected) do
+      conn
+    else
+      _ ->
+        conn
+        |> put_status(:unauthorized)
+        |> json(%{error: "unauthorized"})
+        |> halt()
+    end
+  end
+
+  @doc """
   If a non-root URL ends with a slash '/', do a permanent redirect to a URL that
   removes it.
 
