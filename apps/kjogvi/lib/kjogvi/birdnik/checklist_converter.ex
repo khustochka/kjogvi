@@ -3,7 +3,8 @@ defmodule Kjogvi.Birdnik.ChecklistConverter do
   Pure conversion of a checklist fetched by Birdnik (see `docs/birdnik.md` in
   Birdnik) into `Kjogvi.Birding.Checklist.import_changeset/2` attrs.
 
-  Values arrive as shown on the eBird checklist page. Taxa are not resolved
+  Values arrive as shown on the eBird checklist page; data of an unexpected
+  shape raises, for the caller to handle. Taxa are not resolved
   here: each observation keeps its eBird `name` and `species_code` under
   `:taxon` for the caller to turn into a `taxon_key`.
 

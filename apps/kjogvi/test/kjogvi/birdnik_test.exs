@@ -276,6 +276,22 @@ defmodule Kjogvi.BirdnikTest do
                Repo.reload!(external)
     end
 
+    test "fails on a checklist in an unexpected format" do
+      {user, _} = user_with_book()
+      external = external_checklist(user, %{location_id: insert(:location).id})
+      data = Map.put(fetched([mallard_obs()]), "start_time", "7:05 AM")
+
+      {result, log} =
+        ExUnit.CaptureLog.with_log(fn ->
+          Birdnik.import_checklist(user, external.external_id, {:ok, data})
+        end)
+
+      assert {:error, {:failed, "Birdnik sent a checklist in an unexpected format."}} = result
+      assert log =~ "7:05 AM"
+      assert %{status: :failed} = Repo.reload!(external)
+      assert Repo.aggregate(Checklist, :count) == 0
+    end
+
     test "fails without a location" do
       {user, _} = user_with_book()
       external = external_checklist(user)

@@ -33,6 +33,7 @@ defmodule Kjogvi.Birdnik do
 
   @preload_error "Birdnik could not load checklists from eBird."
   @fetch_error "Birdnik could not fetch the checklist from eBird."
+  @unreadable_error "Birdnik sent a checklist in an unexpected format."
 
   def configured?, do: present?(config(:url))
 
@@ -218,12 +219,8 @@ defmodule Kjogvi.Birdnik do
   end
 
   defp do_import(user, external_checklist, {:ok, data}) do
-    attrs =
-      external_checklist.external_id
-      |> ChecklistConverter.checklist_attrs(data)
-      |> Map.put(:location_id, external_checklist.location_id)
-
-    with {:ok, attrs} <- resolve_taxa(user, attrs),
+    with {:ok, attrs} <- convert(external_checklist, data),
+         {:ok, attrs} <- resolve_taxa(user, attrs),
          {:ok, {checklist, external_checklist}} <-
            insert_checklist(user, external_checklist, attrs) do
       broadcast(user, {:checklist_updated, external_checklist})
@@ -232,6 +229,25 @@ defmodule Kjogvi.Birdnik do
       {:error, :ebird_id_taken} -> mark_imported(user, external_checklist)
       {:error, message} -> fail(user, external_checklist, message)
     end
+  end
+
+  # The conversion is pure, so anything it raises means data of an unexpected
+  # shape; the raw error is only logged.
+  defp convert(external_checklist, data) do
+    attrs =
+      external_checklist.external_id
+      |> ChecklistConverter.checklist_attrs(data)
+      |> Map.put(:location_id, external_checklist.location_id)
+
+    {:ok, attrs}
+  rescue
+    exception ->
+      Logger.warning(
+        "Birdnik sent an unreadable checklist #{external_checklist.external_id}: " <>
+          Exception.message(exception)
+      )
+
+      {:error, @unreadable_error}
   end
 
   defp mark_imported(user, external_checklist) do
