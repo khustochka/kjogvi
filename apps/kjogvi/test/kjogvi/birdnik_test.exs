@@ -123,6 +123,14 @@ defmodule Kjogvi.BirdnikTest do
       assert s3.external_id == "S3"
     end
 
+    test "does not skip a checklist another user has under the same eBird id" do
+      user = Kjogvi.AccountsFixtures.user_fixture()
+      insert(:checklist, ebird_id: "S1")
+
+      assert {:ok, 1} = Birdnik.apply_preload(user, [preload_row("S1")])
+      assert [%{external_id: "S1"}] = Birdnik.list_reviewable(user)
+    end
+
     test "does not touch another user's checklists" do
       user = Kjogvi.AccountsFixtures.user_fixture()
       other = Kjogvi.AccountsFixtures.user_fixture()
@@ -300,10 +308,10 @@ defmodule Kjogvi.BirdnikTest do
                Birdnik.import_checklist(user, external.external_id, {:ok, fetched([])})
     end
 
-    test "marks imported a checklist already in Kjogvi under its eBird id" do
+    test "marks imported a checklist the user already has under its eBird id" do
       {user, _} = user_with_book()
       external = external_checklist(user, %{location_id: insert(:location).id})
-      insert(:checklist, ebird_id: external.external_id)
+      insert(:checklist, user: user, ebird_id: external.external_id)
       Birdnik.subscribe(user)
 
       assert {:error, :already_imported} =
@@ -312,6 +320,17 @@ defmodule Kjogvi.BirdnikTest do
       assert %{status: :imported, error: nil} = Repo.reload!(external)
       assert Repo.aggregate(Checklist, :count) == 1
       assert_received {:birdnik, :checklist_updated, %{status: :imported}}
+    end
+
+    test "imports a checklist another user has under the same eBird id" do
+      {user, _} = user_with_book()
+      external = external_checklist(user, %{location_id: insert(:location).id})
+      insert(:checklist, ebird_id: external.external_id)
+
+      assert {:ok, %Checklist{}} =
+               Birdnik.import_checklist(user, external.external_id, {:ok, fetched([])})
+
+      assert Repo.reload!(external).status == :imported
     end
 
     test "rejects unknown and already imported checklists" do

@@ -85,7 +85,7 @@ defmodule Kjogvi.Birdnik do
       |> Enum.uniq_by(& &1.external_id)
 
     pushed_ids = Enum.map(rows, & &1.external_id)
-    imported_ids = imported_ebird_ids(pushed_ids)
+    imported_ids = imported_ebird_ids(user, pushed_ids)
     now = DateTime.utc_now()
 
     entries =
@@ -190,8 +190,8 @@ defmodule Kjogvi.Birdnik do
   Imports a checklist pushed by Birdnik: `result` is `{:ok, data}` with the
   fetched checklist, or `{:error, message}` when Birdnik could not fetch it.
   A failure marks the external checklist `failed` and returns
-  `{:error, {:failed, message}}`. A checklist already in Kjógvi under the same
-  eBird id (e.g. a concurrent delivery of the same checklist) is marked
+  `{:error, {:failed, message}}`. A checklist the user already has under the
+  same eBird id (e.g. a concurrent delivery of the same checklist) is marked
   `imported` and reported as `{:error, :already_imported}`.
   """
   def import_checklist(user, external_id, result) do
@@ -350,11 +350,12 @@ defmodule Kjogvi.Birdnik do
     end
   end
 
-  defp imported_ebird_ids([]), do: []
+  defp imported_ebird_ids(_user, []), do: []
 
-  defp imported_ebird_ids(ebird_ids) do
+  defp imported_ebird_ids(user, ebird_ids) do
     Checklist
     |> Birding.Checklist.Query.as_checklist()
+    |> Birding.Checklist.Query.by_user(user)
     |> Birding.Checklist.Query.with_ebird_ids(ebird_ids)
     |> Birding.Checklist.Query.select_ebird_ids()
     |> Repo.all()

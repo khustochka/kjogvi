@@ -2,10 +2,10 @@
 -- PostgreSQL database dump
 --
 
-\restrict eju87c9LB3G4R0vwvLJI53iMJ0Xy5DajAmpr2Zfhw2hjseX4djEvCfxxo3Ekc0R
+\restrict 4NjltMs9xFadiSrS858ZwHrHrwScVjcY4AMd4htNnyAXQ11zt6BKUFhbSnuEC0q
 
 -- Dumped from database version 18.3 (Debian 18.3-1.pgdg13+1)
--- Dumped by pg_dump version 18.6
+-- Dumped by pg_dump version 19.0
 
 SET statement_timeout = 0;
 SET lock_timeout = 0;
@@ -1539,13 +1539,6 @@ CREATE INDEX checklists_cached_year_index ON public.checklists USING btree (cach
 
 
 --
--- Name: checklists_ebird_id_index; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE UNIQUE INDEX checklists_ebird_id_index ON public.checklists USING btree (ebird_id) WHERE (ebird_id IS NOT NULL);
-
-
---
 -- Name: checklists_location_id_index; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1557,6 +1550,13 @@ CREATE INDEX checklists_location_id_index ON public.checklists USING btree (loca
 --
 
 CREATE INDEX checklists_observ_date_location_id_index ON public.checklists USING btree (observ_date, location_id);
+
+
+--
+-- Name: checklists_user_id_ebird_id_index; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX checklists_user_id_ebird_id_index ON public.checklists USING btree (user_id, ebird_id) WHERE (ebird_id IS NOT NULL);
 
 
 --
@@ -2097,7 +2097,7 @@ ALTER TABLE ONLY public.users_tokens
 -- PostgreSQL database dump complete
 --
 
-\unrestrict eju87c9LB3G4R0vwvLJI53iMJ0Xy5DajAmpr2Zfhw2hjseX4djEvCfxxo3Ekc0R
+\unrestrict 4NjltMs9xFadiSrS858ZwHrHrwScVjcY4AMd4htNnyAXQ11zt6BKUFhbSnuEC0q
 
 INSERT INTO public."schema_migrations" (version) VALUES (20231216191458);
 INSERT INTO public."schema_migrations" (version) VALUES (20231224012458);
@@ -2152,3 +2152,4 @@ INSERT INTO public."schema_migrations" (version) VALUES (20260722221701);
 INSERT INTO public."schema_migrations" (version) VALUES (20260722230903);
 INSERT INTO public."schema_migrations" (version) VALUES (20261127193526);
 INSERT INTO public."schema_migrations" (version) VALUES (20261129015338);
+INSERT INTO public."schema_migrations" (version) VALUES (20261202043416);
