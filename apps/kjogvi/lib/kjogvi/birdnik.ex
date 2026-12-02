@@ -189,7 +189,9 @@ defmodule Kjogvi.Birdnik do
   Imports a checklist pushed by Birdnik: `result` is `{:ok, data}` with the
   fetched checklist, or `{:error, message}` when Birdnik could not fetch it.
   A failure marks the external checklist `failed` and returns
-  `{:error, {:failed, message}}`.
+  `{:error, {:failed, message}}`. A checklist already in Kjógvi under the same
+  eBird id (e.g. a concurrent delivery of the same checklist) is marked
+  `imported` and reported as `{:error, :already_imported}`.
   """
   def import_checklist(user, external_id, result) do
     external_checklist =
@@ -227,10 +229,23 @@ defmodule Kjogvi.Birdnik do
       broadcast(user, {:checklist_updated, external_checklist})
       {:ok, checklist}
     else
+      {:error, :ebird_id_taken} -> mark_imported(user, external_checklist)
       {:error, message} -> fail(user, external_checklist, message)
     end
   end
 
+  defp mark_imported(user, external_checklist) do
+    {:ok, external_checklist} =
+      external_checklist
+      |> Ecto.Changeset.change(status: :imported, error: nil)
+      |> Repo.update()
+
+    broadcast(user, {:checklist_updated, external_checklist})
+    {:error, :already_imported}
+  end
+
+  # A concurrent insert of the same eBird id waits for the other transaction
+  # and then violates the unique index, surfacing as `:ebird_id_taken`.
   defp insert_checklist(user, external_checklist, attrs) do
     Repo.transact(fn ->
       with {:ok, checklist} <- Birding.create_imported_checklist(user, attrs),
@@ -242,8 +257,20 @@ defmodule Kjogvi.Birdnik do
       end
     end)
     |> case do
-      {:error, %Ecto.Changeset{} = changeset} -> {:error, changeset_message(changeset)}
-      other -> other
+      {:error, %Ecto.Changeset{} = changeset} ->
+        if ebird_id_taken?(changeset),
+          do: {:error, :ebird_id_taken},
+          else: {:error, changeset_message(changeset)}
+
+      other ->
+        other
+    end
+  end
+
+  defp ebird_id_taken?(changeset) do
+    case changeset.errors[:ebird_id] do
+      {_message, opts} -> opts[:constraint] == :unique
+      nil -> false
     end
   end
 

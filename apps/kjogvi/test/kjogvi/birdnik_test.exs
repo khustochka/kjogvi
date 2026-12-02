@@ -284,6 +284,20 @@ defmodule Kjogvi.BirdnikTest do
                Birdnik.import_checklist(user, external.external_id, {:ok, fetched([])})
     end
 
+    test "marks imported a checklist already in Kjogvi under its eBird id" do
+      {user, _} = user_with_book()
+      external = external_checklist(user, %{location_id: insert(:location).id})
+      insert(:checklist, ebird_id: external.external_id)
+      Birdnik.subscribe(user)
+
+      assert {:error, :already_imported} =
+               Birdnik.import_checklist(user, external.external_id, {:ok, fetched([])})
+
+      assert %{status: :imported, error: nil} = Repo.reload!(external)
+      assert Repo.aggregate(Checklist, :count) == 1
+      assert_received {:birdnik, :checklist_updated, %{status: :imported}}
+    end
+
     test "rejects unknown and already imported checklists" do
       user = Kjogvi.AccountsFixtures.user_fixture()
       imported = external_checklist(user, %{status: :imported})
