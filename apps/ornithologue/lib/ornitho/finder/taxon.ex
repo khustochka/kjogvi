@@ -56,6 +56,13 @@ defmodule Ornitho.Finder.Taxon do
     |> Ornitho.Repo.all()
   end
 
+  @doc "Find taxa in a book by a list of English names"
+  def by_names_en(book, names) do
+    Query.Taxon.by_book(book)
+    |> where([t], t.name_en in ^names)
+    |> Ornitho.Repo.all()
+  end
+
   @doc "Search for taxa in a book that match a search term"
   def search(book, search_term, opts \\ []) do
     limit = opts[:limit] || @search_results_limit

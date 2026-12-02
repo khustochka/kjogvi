@@ -298,9 +298,17 @@ defmodule Kjogvi.Birdnik do
         {:error, "No default taxonomy book."}
 
       book ->
-        taxa = Ornitho.Finder.Taxon.all(book)
-        by_name = Map.new(taxa, &{&1.name_en, &1})
-        by_code = Map.new(taxa, &{&1.code, &1})
+        taxa = Enum.map(attrs.observations, & &1.taxon)
+
+        by_name =
+          book
+          |> Ornitho.Finder.Taxon.by_names_en(Enum.map(taxa, & &1.name))
+          |> Map.new(&{&1.name_en, &1})
+
+        by_code =
+          book
+          |> Ornitho.Finder.Taxon.by_codes(taxa |> Enum.map(& &1.code) |> Enum.reject(&is_nil/1))
+          |> Map.new(&{&1.code, &1})
 
         {observations, unknown} =
           Enum.reduce(attrs.observations, {[], []}, fn obs, {resolved, unknown} ->

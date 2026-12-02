@@ -199,6 +199,18 @@ defmodule Ornitho.Finder.TaxonTest do
     end
   end
 
+  describe "by_names_en/2" do
+    test "finds taxa by English names" do
+      book = insert(:book)
+      t1 = insert(:taxon, book: book, name_en: "Mallard")
+      _t2 = insert(:taxon, book: book, name_en: "Gadwall")
+      _other_book = insert(:taxon, name_en: "Mallard")
+
+      assert [%{id: id}] = Ornitho.Finder.Taxon.by_names_en(book, ["Mallard", "Dodo"])
+      assert id == t1.id
+    end
+  end
+
   describe "page/2" do
     test "returns the first page and reports that more remain" do
       book = insert(:book)
