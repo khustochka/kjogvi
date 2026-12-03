@@ -20,8 +20,18 @@ defmodule KjogviWeb.Live.My.Imports.Birdnik do
   @component_id "birdnik-import"
   @preload_timeout :timer.minutes(2)
 
-  def on_mount(:attach, _params, _session, socket) do
-    {:cont, attach_hook(socket, :birdnik_events, :handle_info, &handle_event_message/2)}
+  @doc """
+  Whether the user gets the component; its event hook is attached only then.
+  """
+  def available?(user), do: Kjogvi.Accounts.admin?(user) and Birdnik.configured?()
+
+  def on_mount(:attach, _params, _session, %{assigns: assigns} = socket) do
+    {:cont,
+     if available?(assigns.current_scope.current_user) do
+       attach_hook(socket, :birdnik_events, :handle_info, &handle_event_message/2)
+     else
+       socket
+     end}
   end
 
   defp handle_event_message({:birdnik, _, _} = event, socket) do

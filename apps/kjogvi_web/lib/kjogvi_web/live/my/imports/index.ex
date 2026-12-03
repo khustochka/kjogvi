@@ -47,8 +47,7 @@ defmodule KjogviWeb.Live.My.Imports.Index do
   defp imports do
     [
       {Imports.Legacy, "Legacy Import", "legacy-import", fn user -> Accounts.admin?(user) end},
-      {Imports.Birdnik, "External Checklists", "birdnik-import",
-       fn user -> Accounts.admin?(user) and Kjogvi.Birdnik.configured?() end}
+      {Imports.Birdnik, "External Checklists", "birdnik-import", &Imports.Birdnik.available?/1}
     ]
   end
 end
