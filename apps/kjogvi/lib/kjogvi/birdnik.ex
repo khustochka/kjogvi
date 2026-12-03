@@ -221,7 +221,8 @@ defmodule Kjogvi.Birdnik do
   A failure marks the external checklist `failed` and returns
   `{:error, {:failed, message}}`. A checklist the user already has under the
   same eBird id (e.g. a concurrent delivery of the same checklist) is marked
-  `imported` and reported as `{:error, :already_imported}`.
+  `imported` and reported as `{:error, :already_imported}`, as is a failure
+  for a checklist imported meanwhile.
   """
   def import_checklist(user, external_id, result) do
     external_checklist =
@@ -238,13 +239,13 @@ defmodule Kjogvi.Birdnik do
   end
 
   # Birdnik's message is a raw scraper error, so it is only logged.
-  defp do_import(user, external_checklist, {:error, message}) do
+  defp do_import(_user, external_checklist, {:error, message}) do
     Logger.warning("Birdnik could not fetch #{external_checklist.external_id}: #{message}")
-    fail(user, external_checklist, @fetch_error)
+    fail(external_checklist, @fetch_error)
   end
 
-  defp do_import(user, %ExternalChecklist{location_id: nil} = external_checklist, {:ok, _}) do
-    fail(user, external_checklist, "No location selected.")
+  defp do_import(_user, %ExternalChecklist{location_id: nil} = external_checklist, {:ok, _}) do
+    fail(external_checklist, "No location selected.")
   end
 
   defp do_import(user, external_checklist, {:ok, data}) do
@@ -256,7 +257,7 @@ defmodule Kjogvi.Birdnik do
       {:ok, checklist}
     else
       {:error, :ebird_id_taken} -> mark_imported(user, external_checklist)
-      {:error, message} -> fail(user, external_checklist, message)
+      {:error, message} -> fail(external_checklist, message)
     end
   end
 
@@ -365,14 +366,18 @@ defmodule Kjogvi.Birdnik do
     end
   end
 
-  defp fail(user, external_checklist, message) do
-    {:ok, external_checklist} =
-      external_checklist
-      |> Ecto.Changeset.change(status: :failed, error: message)
-      |> Repo.update()
-
-    broadcast(user, {:checklist_updated, external_checklist})
-    {:error, {:failed, message}}
+  # Conditional, so a late failure (e.g. Birdnik's error for a repeated
+  # delivery) cannot override a concurrent import: once that commits, the
+  # update matches nothing.
+  defp fail(external_checklist, message) do
+    Query.base()
+    |> Query.by_ids([external_checklist.id])
+    |> Query.reviewable()
+    |> set_status(:failed, message)
+    |> case do
+      [_] -> {:error, {:failed, message}}
+      [] -> {:error, :already_imported}
+    end
   end
 
   defp set_status(query, status, error) do
@@ -384,6 +389,8 @@ defmodule Kjogvi.Birdnik do
     for external_checklist <- updated do
       broadcast_to_user_id(external_checklist.user_id, {:checklist_updated, external_checklist})
     end
+
+    updated
   end
 
   defp imported_ebird_ids(_user, []), do: []
