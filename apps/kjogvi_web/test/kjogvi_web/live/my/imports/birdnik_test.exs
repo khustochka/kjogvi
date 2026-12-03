@@ -88,6 +88,45 @@ defmodule KjogviWeb.Live.My.Imports.BirdnikTest do
     assert has_element?(lv, "#birdnik-message", "Waiting for Birdnik to preload the checklists")
   end
 
+  # The timeout is the LiveView's own delayed `{:birdnik, :preload_timeout, attempt}`
+  # message, sent here directly; attempts count the preload requests from 1.
+  test "reports a preload Birdnik does not answer", %{conn: conn, admin: admin} do
+    Req.Test.stub(Birdnik.Client, &Plug.Conn.send_resp(&1, 202, ""))
+
+    {:ok, lv, _html} = live(conn, ~p"/my/imports")
+    Req.Test.allow(Birdnik.Client, self(), lv.pid)
+
+    lv |> element("#birdnik-preload") |> render_click()
+    lv |> element("#birdnik-preload") |> render_click()
+
+    send(lv.pid, {:birdnik, :preload_timeout, 1})
+    flush_render(lv)
+    assert has_element?(lv, "#birdnik-message", "Waiting for Birdnik to preload the checklists")
+
+    send(lv.pid, {:birdnik, :preload_timeout, 2})
+    flush_render(lv)
+    assert has_element?(lv, "#birdnik-message", "Birdnik has not answered the preload request")
+
+    {:ok, _} = Birdnik.apply_preload(admin, [])
+    flush_render(lv)
+    assert has_element?(lv, "#birdnik-message", "Preload done: 0 checklists.")
+  end
+
+  test "ignores the timeout of an answered preload", %{conn: conn, admin: admin} do
+    Req.Test.stub(Birdnik.Client, &Plug.Conn.send_resp(&1, 202, ""))
+
+    {:ok, lv, _html} = live(conn, ~p"/my/imports")
+    Req.Test.allow(Birdnik.Client, self(), lv.pid)
+
+    lv |> element("#birdnik-preload") |> render_click()
+    {:ok, _} = Birdnik.apply_preload(admin, [])
+    flush_render(lv)
+
+    send(lv.pid, {:birdnik, :preload_timeout, 1})
+    flush_render(lv)
+    assert has_element?(lv, "#birdnik-message", "Preload done: 0 checklists.")
+  end
+
   test "shows a failed request", %{conn: conn} do
     Req.Test.stub(Birdnik.Client, &Plug.Conn.send_resp(&1, 500, ""))
 

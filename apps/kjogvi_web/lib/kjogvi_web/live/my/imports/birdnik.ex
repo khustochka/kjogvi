@@ -6,7 +6,8 @@ defmodule KjogviWeb.Live.My.Imports.Birdnik do
   the external checklists API
   (`KjogviWeb.Api.ExternalChecklistsController`); the component follows
   the results broadcast on the user's Birdnik topic. A location picked for a
-  checklist is saved right away.
+  checklist is saved right away. A preload Birdnik does not answer within
+  `@preload_timeout` is reported as failed; a later answer still applies.
   """
 
   use KjogviWeb, :live_component
@@ -17,6 +18,7 @@ defmodule KjogviWeb.Live.My.Imports.Birdnik do
   alias KjogviWeb.Live.Components.LocationAutocomplete
 
   @component_id "birdnik-import"
+  @preload_timeout :timer.minutes(2)
 
   def on_mount(:attach, _params, _session, socket) do
     {:cont, attach_hook(socket, :birdnik_events, :handle_info, &handle_event_message/2)}
@@ -47,6 +49,22 @@ defmodule KjogviWeb.Live.My.Imports.Birdnik do
      |> assign(:message, {:info, "Preload done: #{count} checklists."})}
   end
 
+  # Only the latest request's timeout counts, and only while still waiting for it.
+  def update(%{birdnik_event: {:birdnik, :preload_timeout, attempt}}, socket) do
+    case socket.assigns do
+      %{preload_attempt: ^attempt, message: {:busy, _}} ->
+        {:ok,
+         assign(
+           socket,
+           :message,
+           {:error, "Birdnik has not answered the preload request. Try again later."}
+         )}
+
+      _ ->
+        {:ok, socket}
+    end
+  end
+
   def update(%{birdnik_event: {:birdnik, :preload_failed, error}}, socket) do
     {:ok, assign(socket, :message, {:error, "Preload failed: #{error}"})}
   end
@@ -69,6 +87,7 @@ defmodule KjogviWeb.Live.My.Imports.Birdnik do
      |> assign(:user, user)
      |> assign(:scope, scope)
      |> assign_new(:message, fn -> nil end)
+     |> assign_new(:preload_attempt, fn -> 0 end)
      |> assign_new(:checklists, fn ->
        Birdnik.subscribe(user)
        Birdnik.list_reviewable(user)
@@ -77,16 +96,23 @@ defmodule KjogviWeb.Live.My.Imports.Birdnik do
   end
 
   def handle_event("preload", _params, %{assigns: %{user: user}} = socket) do
-    message =
-      case Birdnik.request_preload(
-             user,
-             callback_url(~p"/api/external_checklists/users/#{user.id}/preloads")
-           ) do
-        :ok -> {:busy, "Waiting for Birdnik to preload the checklists…"}
-        {:error, error} -> {:error, "Preload request failed: #{error}"}
-      end
+    case Birdnik.request_preload(
+           user,
+           callback_url(~p"/api/external_checklists/users/#{user.id}/preloads")
+         ) do
+      :ok ->
+        attempt = socket.assigns.preload_attempt + 1
+        Process.send_after(self(), {:birdnik, :preload_timeout, attempt}, @preload_timeout)
 
-    {:noreply, assign(socket, :message, message)}
+        {:noreply,
+         assign(socket,
+           preload_attempt: attempt,
+           message: {:busy, "Waiting for Birdnik to preload the checklists…"}
+         )}
+
+      {:error, error} ->
+        {:noreply, assign(socket, :message, {:error, "Preload request failed: #{error}"})}
+    end
   end
 
   def handle_event("import", _params, %{assigns: %{user: user}} = socket) do
