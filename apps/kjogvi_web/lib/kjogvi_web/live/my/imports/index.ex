@@ -5,7 +5,6 @@ defmodule KjogviWeb.Live.My.Imports.Index do
 
   use KjogviWeb, :live_view
 
-  alias Kjogvi.Accounts
   alias KjogviWeb.Live.My.Imports
 
   on_mount {Imports.Legacy, :attach}
@@ -46,7 +45,7 @@ defmodule KjogviWeb.Live.My.Imports.Index do
 
   defp imports do
     [
-      {Imports.Legacy, "Legacy Import", "legacy-import", fn user -> Accounts.admin?(user) end},
+      {Imports.Legacy, "Legacy Import", "legacy-import", &Imports.Legacy.available?/1},
       {Imports.Birdnik, "External Checklists", "birdnik-import", &Imports.Birdnik.available?/1}
     ]
   end

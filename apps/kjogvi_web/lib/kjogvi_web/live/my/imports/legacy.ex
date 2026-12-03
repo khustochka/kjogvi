@@ -17,9 +17,14 @@ defmodule KjogviWeb.Live.My.Imports.Legacy do
 
   @component_id "legacy-import"
 
+  @doc """
+  Whether the user gets the component; its progress hook is attached only then.
+  """
+  def available?(user), do: Accounts.admin?(user)
+
   def on_mount(:attach, _params, _session, %{assigns: assigns} = socket) do
     {:cont,
-     if Accounts.admin?(assigns.current_scope.current_user) do
+     if available?(assigns.current_scope.current_user) do
        attach_hook(socket, :legacy_import_progress, :handle_info, &handle_progress/2)
      else
        socket
