@@ -16,6 +16,8 @@ defmodule Kjogvi.Birdnik.ExternalChecklist do
 
   @preload_fields [:external_id, :time, :location_name, :county, :state_prov, :url]
 
+  @preload_types Map.new(@preload_fields, &{&1, :string})
+
   def preload_fields, do: @preload_fields
 
   schema "external_checklists" do
@@ -44,6 +46,21 @@ defmodule Kjogvi.Birdnik.ExternalChecklist do
     |> cast(attrs, [:location_id])
     |> foreign_key_constraint(:location_id)
   end
+
+  @doc """
+  Validates a preload row pushed by Birdnik into insertable preload fields;
+  its `"location"` is the `location_name`.
+  """
+  def preload_attrs(row) when is_map(row) do
+    params = Map.put(row, "location_name", row["location"])
+
+    {Map.new(@preload_fields, &{&1, nil}), @preload_types}
+    |> cast(params, @preload_fields)
+    |> validate_required(:external_id)
+    |> apply_action(:insert)
+  end
+
+  def preload_attrs(row), do: {:error, "not an object: #{inspect(row)}"}
 
   @doc """
   The Birdnik-provided link, falling back to the eBird checklist page.

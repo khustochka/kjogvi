@@ -18,8 +18,13 @@ defmodule KjogviWeb.Api.ExternalChecklistsController do
         json(conn, %{})
 
       %{"checklists" => rows} when is_list(rows) ->
-        {:ok, count} = Birdnik.apply_preload(user, rows)
-        json(conn, %{upserted: count})
+        case Birdnik.apply_preload(user, rows) do
+          {:ok, count} ->
+            json(conn, %{upserted: count})
+
+          {:error, message} ->
+            conn |> put_status(:unprocessable_entity) |> json(%{error: message})
+        end
 
       _ ->
         conn |> put_status(:bad_request) |> json(%{error: "checklists or error is required"})

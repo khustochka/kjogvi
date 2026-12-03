@@ -34,6 +34,7 @@ defmodule Kjogvi.Birdnik do
   @preload_error "Birdnik could not load checklists from eBird."
   @fetch_error "Birdnik could not fetch the checklist from eBird."
   @unreadable_error "Birdnik sent a checklist in an unexpected format."
+  @unreadable_preload_error "Birdnik sent checklists in an unexpected format."
 
   def configured?, do: present?(config(:url))
 
@@ -76,14 +77,42 @@ defmodule Kjogvi.Birdnik do
   pushed by Birdnik. Checklists already imported are skipped; the rest are
   upserted, keeping the review state (location, status) of existing ones.
   Pending checklists missing from the list are removed.
+
+  A list with any malformed row is rejected whole, as dropping the row would
+  remove its pending checklist: the raw error is only logged, and both the
+  result and the `:preload_failed` broadcast carry `@unreadable_preload_error`.
   """
   def apply_preload(user, rows) do
-    rows =
-      rows
-      |> Enum.map(&preload_row/1)
-      |> Enum.reject(&(&1.external_id in [nil, ""]))
-      |> Enum.uniq_by(& &1.external_id)
+    case preload_rows(rows) do
+      {:ok, rows} ->
+        store_preload(user, Enum.uniq_by(rows, & &1.external_id))
 
+      {:error, error} ->
+        Logger.warning("Birdnik sent an unreadable preload for user #{user.id}: #{error}")
+        broadcast(user, {:preload_failed, @unreadable_preload_error})
+        {:error, @unreadable_preload_error}
+    end
+  end
+
+  defp preload_rows(rows) do
+    rows
+    |> Enum.with_index()
+    |> Enum.reduce_while({:ok, []}, fn {row, index}, {:ok, acc} ->
+      case ExternalChecklist.preload_attrs(row) do
+        {:ok, attrs} -> {:cont, {:ok, [attrs | acc]}}
+        {:error, error} -> {:halt, {:error, "row #{index}: #{preload_error(error)}"}}
+      end
+    end)
+    |> case do
+      {:ok, acc} -> {:ok, Enum.reverse(acc)}
+      error -> error
+    end
+  end
+
+  defp preload_error(%Ecto.Changeset{} = changeset), do: changeset_message(changeset)
+  defp preload_error(message), do: message
+
+  defp store_preload(user, rows) do
     pushed_ids = Enum.map(rows, & &1.external_id)
     imported_ids = imported_ebird_ids(user, pushed_ids)
     now = DateTime.utc_now()
@@ -366,17 +395,6 @@ defmodule Kjogvi.Birdnik do
     |> Birding.Checklist.Query.with_ebird_ids(ebird_ids)
     |> Birding.Checklist.Query.select_ebird_ids()
     |> Repo.all()
-  end
-
-  defp preload_row(row) do
-    %{
-      external_id: row["external_id"],
-      time: row["time"],
-      location_name: row["location"],
-      county: row["county"],
-      state_prov: row["state_prov"],
-      url: row["url"]
-    }
   end
 
   defp changeset_message(changeset) do

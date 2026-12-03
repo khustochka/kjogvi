@@ -123,6 +123,37 @@ defmodule Kjogvi.BirdnikTest do
       assert s3.external_id == "S3"
     end
 
+    test "stores long display text" do
+      user = Kjogvi.AccountsFixtures.user_fixture()
+      name = String.duplicate("Long location name ", 20)
+
+      assert {:ok, 1} = Birdnik.apply_preload(user, [preload_row("S1", %{"location" => name})])
+      assert [%{location_name: ^name}] = Birdnik.list_reviewable(user)
+    end
+
+    @tag :capture_log
+    test "rejects a list with a malformed row, keeping the stored checklists" do
+      user = Kjogvi.AccountsFixtures.user_fixture()
+      external_checklist(user, %{external_id: "S1"})
+      Birdnik.subscribe(user)
+
+      for bad_row <- [
+            preload_row("S2", %{"time" => 715}),
+            preload_row(""),
+            Map.delete(preload_row("S2"), "external_id"),
+            "S2"
+          ] do
+        assert {:error, "Birdnik sent checklists in an unexpected format."} =
+                 Birdnik.apply_preload(user, [preload_row("S3"), bad_row])
+
+        assert_received {:birdnik, :preload_failed,
+                         "Birdnik sent checklists in an unexpected format."}
+      end
+
+      assert [%{external_id: "S1"}] = Birdnik.list_reviewable(user)
+      assert Birdnik.last_preload_at(user) == nil
+    end
+
     test "does not skip a checklist another user has under the same eBird id" do
       user = Kjogvi.AccountsFixtures.user_fixture()
       insert(:checklist, ebird_id: "S1")

@@ -66,6 +66,19 @@ defmodule KjogviWeb.Api.ExternalChecklistsControllerTest do
       assert_received {:birdnik, :preload_failed, "Birdnik could not load checklists from eBird."}
     end
 
+    test "rejects malformed checklists", %{conn: conn, user: user} do
+      conn =
+        post(conn, ~p"/api/external_checklists/users/#{user.id}/preloads", %{
+          checklists: [%{external_id: "S1", time: 715}]
+        })
+
+      assert json_response(conn, 422) == %{
+               "error" => "Birdnik sent checklists in an unexpected format."
+             }
+
+      assert Kjogvi.Birdnik.list_reviewable(user) == []
+    end
+
     test "requires checklists or error", %{conn: conn, user: user} do
       conn = post(conn, ~p"/api/external_checklists/users/#{user.id}/preloads", %{})
       assert json_response(conn, 400)

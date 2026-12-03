@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict tvrtupDY53Y3YiodcBougyucrYAfl2cb2gqCrmTEKkLdoSWwAaBztGfoXwuPrsv
+\restrict yCCCvHob7pLMuVseP5AvWNdmdbIpTFUv8AlqOyrDMBJlE4jKyNCJk2hGCaWzUaO
 
 -- Dumped from database version 18.3 (Debian 18.3-1.pgdg13+1)
 -- Dumped by pg_dump version 19.0
@@ -513,11 +513,11 @@ ALTER SEQUENCE public.external_checklist_preloads_id_seq OWNED BY public.externa
 CREATE TABLE public.external_checklists (
     id bigint NOT NULL,
     external_id character varying(255) NOT NULL,
-    "time" character varying(255),
-    location_name character varying(255),
-    county character varying(255),
-    state_prov character varying(255),
-    url character varying(255),
+    "time" text,
+    location_name text,
+    county text,
+    state_prov text,
+    url text,
     status character varying(255) DEFAULT 'pending'::character varying NOT NULL,
     error text,
     user_id bigint NOT NULL,
@@ -2113,7 +2113,7 @@ ALTER TABLE ONLY public.users_tokens
 -- PostgreSQL database dump complete
 --
 
-\unrestrict tvrtupDY53Y3YiodcBougyucrYAfl2cb2gqCrmTEKkLdoSWwAaBztGfoXwuPrsv
+\unrestrict yCCCvHob7pLMuVseP5AvWNdmdbIpTFUv8AlqOyrDMBJlE4jKyNCJk2hGCaWzUaO
 
 INSERT INTO public."schema_migrations" (version) VALUES (20231216191458);
 INSERT INTO public."schema_migrations" (version) VALUES (20231224012458);
@@ -2170,3 +2170,4 @@ INSERT INTO public."schema_migrations" (version) VALUES (20261127193526);
 INSERT INTO public."schema_migrations" (version) VALUES (20261129015338);
 INSERT INTO public."schema_migrations" (version) VALUES (20261202043416);
 INSERT INTO public."schema_migrations" (version) VALUES (20261203213259);
+INSERT INTO public."schema_migrations" (version) VALUES (20261203220242);
