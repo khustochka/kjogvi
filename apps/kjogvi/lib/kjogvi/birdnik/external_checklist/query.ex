@@ -25,6 +25,10 @@ defmodule Kjogvi.Birdnik.ExternalChecklist.Query do
     from [external_checklist: ec] in query, where: ec.status != :imported
   end
 
+  def with_status(query, statuses) when is_list(statuses) do
+    from [external_checklist: ec] in query, where: ec.status in ^statuses
+  end
+
   def with_status(query, status) do
     from [external_checklist: ec] in query, where: ec.status == ^status
   end

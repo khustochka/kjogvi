@@ -98,13 +98,14 @@ defmodule Kjogvi.BirdnikTest do
       assert DateTime.after?(Birdnik.last_preload_at(user), first)
     end
 
-    test "keeps review state, removes stale pending, skips imported" do
+    test "keeps review state, removes stale pending and failed, skips imported" do
       user = Kjogvi.AccountsFixtures.user_fixture()
       location = insert(:location)
 
       kept = external_checklist(user, %{external_id: "S1", location_id: location.id})
       external_checklist(user, %{external_id: "S2"})
-      external_checklist(user, %{external_id: "S3", status: :failed})
+      external_checklist(user, %{external_id: "S3", status: :requested})
+      external_checklist(user, %{external_id: "S5", status: :failed})
 
       Kjogvi.BirdingFixtures.checklist_fixture(user: user, location_id: location.id)
       |> Ecto.Changeset.change(ebird_id: "S4")

@@ -76,7 +76,8 @@ defmodule Kjogvi.Birdnik do
   Applies a preload: `rows` is the complete list of unsubmitted checklists, as
   pushed by Birdnik. Checklists already imported are skipped; the rest are
   upserted, keeping the review state (location, status) of existing ones.
-  Pending checklists missing from the list are removed.
+  Pending and failed checklists missing from the list (e.g. submitted on eBird
+  meanwhile) are removed.
 
   A list with any malformed row is rejected whole, as dropping the row would
   remove its pending checklist: the raw error is only logged, and both the
@@ -126,7 +127,7 @@ defmodule Kjogvi.Birdnik do
       Repo.transact(fn ->
         Query.base()
         |> Query.by_user(user)
-        |> Query.with_status(:pending)
+        |> Query.with_status([:pending, :failed])
         |> Query.excluding_external_ids(pushed_ids)
         |> Repo.delete_all()
 
