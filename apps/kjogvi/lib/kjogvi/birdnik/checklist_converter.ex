@@ -12,8 +12,8 @@ defmodule Kjogvi.Birdnik.ChecklistConverter do
 
     * an observation commented "V", "heard" or "Heard only…" is marked `voice`,
       and a lone "V" line is dropped from its notes;
-    * checklist notes starting with "ML" mark the checklist `motorless`, and
-      notes consisting of just "ML" are dropped.
+    * checklist notes starting with the word "ML" mark the checklist
+      `motorless`, and notes consisting of just "ML" are dropped.
   """
 
   @effort_by_protocol %{
@@ -40,7 +40,7 @@ defmodule Kjogvi.Birdnik.ChecklistConverter do
       observers: observers(data["observers"]),
       ebird_complete: data["complete"],
       notes: if(notes && Regex.match?(~r/\AML\s*\z/, notes), do: nil, else: notes),
-      motorless: notes != nil and Regex.match?(~r/^ML/im, notes),
+      motorless: notes != nil and Regex.match?(~r/\AML\b/, notes),
       import_source: :ebird,
       observations: Enum.map(data["observations"] || [], &observation_attrs/1)
     }

@@ -74,6 +74,13 @@ defmodule Kjogvi.Birdnik.ChecklistConverterTest do
   test "treats notes starting with ML as motorless" do
     assert %{motorless: true, notes: nil} = convert(%{"notes" => "ML"})
     assert %{motorless: true, notes: "ML\nBy bike"} = convert(%{"notes" => "ML\nBy bike"})
+    assert %{motorless: true} = convert(%{"notes" => "ML, by bike"})
+  end
+
+  test "does not treat ML elsewhere in the notes as motorless" do
+    assert %{motorless: false} = convert(%{"notes" => "MLK Park"})
+    assert %{motorless: false} = convert(%{"notes" => "By car\nML"})
+    assert %{motorless: false} = convert(%{"notes" => "ml"})
   end
 
   test "marks voice observations and strips the V marker" do
