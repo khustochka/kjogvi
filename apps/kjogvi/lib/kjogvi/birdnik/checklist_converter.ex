@@ -11,7 +11,7 @@ defmodule Kjogvi.Birdnik.ChecklistConverter do
   Conventions carried over from Quails:
 
     * an observation commented "V", "heard" or "Heard only…" is marked `voice`,
-      and a lone "V" line is dropped from its notes;
+      and a comment of just "V" is dropped from its notes;
     * checklist notes starting with the word "ML" mark the checklist
       `motorless`, and notes consisting of just "ML" are dropped.
   """
