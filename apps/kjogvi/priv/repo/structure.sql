@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict 4NjltMs9xFadiSrS858ZwHrHrwScVjcY4AMd4htNnyAXQ11zt6BKUFhbSnuEC0q
+\restrict tvrtupDY53Y3YiodcBougyucrYAfl2cb2gqCrmTEKkLdoSWwAaBztGfoXwuPrsv
 
 -- Dumped from database version 18.3 (Debian 18.3-1.pgdg13+1)
 -- Dumped by pg_dump version 19.0
@@ -523,7 +523,8 @@ CREATE TABLE public.external_checklists (
     user_id bigint NOT NULL,
     location_id bigint,
     inserted_at timestamp without time zone NOT NULL,
-    updated_at timestamp without time zone NOT NULL
+    updated_at timestamp without time zone NOT NULL,
+    checklist_id bigint
 );
 
 
@@ -1616,6 +1617,13 @@ CREATE UNIQUE INDEX external_checklist_preloads_user_id_index ON public.external
 
 
 --
+-- Name: external_checklists_checklist_id_index; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX external_checklists_checklist_id_index ON public.external_checklists USING btree (checklist_id);
+
+
+--
 -- Name: external_checklists_location_id_index; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1926,6 +1934,14 @@ ALTER TABLE ONLY public.external_checklist_preloads
 
 
 --
+-- Name: external_checklists external_checklists_checklist_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.external_checklists
+    ADD CONSTRAINT external_checklists_checklist_id_fkey FOREIGN KEY (checklist_id) REFERENCES public.checklists(id) ON DELETE CASCADE;
+
+
+--
 -- Name: external_checklists external_checklists_location_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2097,7 +2113,7 @@ ALTER TABLE ONLY public.users_tokens
 -- PostgreSQL database dump complete
 --
 
-\unrestrict 4NjltMs9xFadiSrS858ZwHrHrwScVjcY4AMd4htNnyAXQ11zt6BKUFhbSnuEC0q
+\unrestrict tvrtupDY53Y3YiodcBougyucrYAfl2cb2gqCrmTEKkLdoSWwAaBztGfoXwuPrsv
 
 INSERT INTO public."schema_migrations" (version) VALUES (20231216191458);
 INSERT INTO public."schema_migrations" (version) VALUES (20231224012458);
@@ -2153,3 +2169,4 @@ INSERT INTO public."schema_migrations" (version) VALUES (20260722230903);
 INSERT INTO public."schema_migrations" (version) VALUES (20261127193526);
 INSERT INTO public."schema_migrations" (version) VALUES (20261129015338);
 INSERT INTO public."schema_migrations" (version) VALUES (20261202043416);
+INSERT INTO public."schema_migrations" (version) VALUES (20261203213259);

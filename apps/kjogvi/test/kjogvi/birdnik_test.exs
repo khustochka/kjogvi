@@ -238,8 +238,21 @@ defmodule Kjogvi.BirdnikTest do
       assert [%{taxon_key: ^mallard_key, voice: true, ebird_obs_id: "OBS1"}] =
                checklist.observations
 
-      assert Repo.reload!(external).status == :imported
+      assert %{status: :imported, checklist_id: checklist_id} = Repo.reload!(external)
+      assert checklist_id == checklist.id
       assert_received {:birdnik, :checklist_updated, %{status: :imported}}
+    end
+
+    test "deletes the imported external checklist along with its checklist" do
+      {user, _} = user_with_book()
+      external = external_checklist(user, %{location_id: insert(:location).id})
+
+      {:ok, checklist} =
+        Birdnik.import_checklist(user, external.external_id, {:ok, fetched([])})
+
+      Repo.delete!(checklist)
+
+      assert Repo.reload(external) == nil
     end
 
     test "matches a taxon by species code when the name is unknown" do
@@ -311,13 +324,16 @@ defmodule Kjogvi.BirdnikTest do
     test "marks imported a checklist the user already has under its eBird id" do
       {user, _} = user_with_book()
       external = external_checklist(user, %{location_id: insert(:location).id})
-      insert(:checklist, user: user, ebird_id: external.external_id)
+      checklist = insert(:checklist, user: user, ebird_id: external.external_id)
       Birdnik.subscribe(user)
 
       assert {:error, :already_imported} =
                Birdnik.import_checklist(user, external.external_id, {:ok, fetched([])})
 
-      assert %{status: :imported, error: nil} = Repo.reload!(external)
+      assert %{status: :imported, error: nil, checklist_id: checklist_id} =
+               Repo.reload!(external)
+
+      assert checklist_id == checklist.id
       assert Repo.aggregate(Checklist, :count) == 1
       assert_received {:birdnik, :checklist_updated, %{status: :imported}}
     end

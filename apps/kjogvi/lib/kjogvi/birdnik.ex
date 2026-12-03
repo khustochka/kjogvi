@@ -251,10 +251,14 @@ defmodule Kjogvi.Birdnik do
   end
 
   defp mark_imported(user, external_checklist) do
-    {:ok, external_checklist} =
-      external_checklist
-      |> Ecto.Changeset.change(status: :imported, error: nil)
-      |> Repo.update()
+    checklist =
+      Checklist
+      |> Birding.Checklist.Query.as_checklist()
+      |> Birding.Checklist.Query.by_user(user)
+      |> Birding.Checklist.Query.with_ebird_ids([external_checklist.external_id])
+      |> Repo.one!()
+
+    {:ok, external_checklist} = imported(external_checklist, checklist)
 
     broadcast(user, {:checklist_updated, external_checklist})
     {:error, :already_imported}
@@ -265,10 +269,7 @@ defmodule Kjogvi.Birdnik do
   defp insert_checklist(user, external_checklist, attrs) do
     Repo.transact(fn ->
       with {:ok, checklist} <- Birding.create_imported_checklist(user, attrs),
-           {:ok, external_checklist} <-
-             external_checklist
-             |> Ecto.Changeset.change(status: :imported, error: nil)
-             |> Repo.update() do
+           {:ok, external_checklist} <- imported(external_checklist, checklist) do
         {:ok, {checklist, external_checklist}}
       end
     end)
@@ -281,6 +282,12 @@ defmodule Kjogvi.Birdnik do
       other ->
         other
     end
+  end
+
+  defp imported(external_checklist, checklist) do
+    external_checklist
+    |> Ecto.Changeset.change(status: :imported, error: nil, checklist_id: checklist.id)
+    |> Repo.update()
   end
 
   defp ebird_id_taken?(changeset) do

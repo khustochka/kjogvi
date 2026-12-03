@@ -6,7 +6,8 @@ defmodule Kjogvi.Birdnik.ExternalChecklist do
   The preload fields (`time`, `location_name`, `county`, `state_prov`) are
   display text as shown on eBird, not parsed. The user picks the `location` the
   checklist is imported at; `status` tracks the import:
-  `pending → requested → imported | failed`.
+  `pending → requested → imported | failed`. An imported one links its
+  `checklist`, and is deleted along with it.
   """
 
   use Kjogvi.Schema
@@ -33,6 +34,7 @@ defmodule Kjogvi.Birdnik.ExternalChecklist do
 
     belongs_to :user, Kjogvi.Accounts.User
     belongs_to :location, Kjogvi.Geo.Location
+    belongs_to :checklist, Kjogvi.Birding.Checklist
 
     timestamps()
   end
