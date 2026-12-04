@@ -187,7 +187,7 @@ defmodule KjogviWeb.Live.My.Imports.BirdnikTest do
     {:ok, lv, _html} = live(conn, ~p"/my/imports")
     Req.Test.allow(Birdnik.Client, self(), lv.pid)
 
-    lv |> element("#birdnik-import") |> render_click()
+    lv |> form("#birdnik-import-form") |> render_submit()
 
     assert has_element?(lv, "#birdnik-message", "Import of 1 checklists requested.")
     assert has_element?(lv, "#birdnik-checklist-#{checklist.id}-status", "Requested")

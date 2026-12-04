@@ -6,7 +6,8 @@ defmodule KjogviWeb.Live.My.Imports.Birdnik do
   the external checklists API
   (`KjogviWeb.Api.ExternalChecklistsController`); the component follows
   the results broadcast on the user's Birdnik topic. A location picked for a
-  checklist is saved right away. A preload Birdnik does not answer within
+  checklist is saved right away; the list is a form so Cmd/Ctrl+Enter (see
+  `assets/js/submit_shortcut.js`) requests the import. A preload Birdnik does not answer within
   `@preload_timeout` is reported as failed; a later answer still applies.
   """
 
@@ -171,97 +172,104 @@ defmodule KjogviWeb.Live.My.Imports.Birdnik do
 
       <p :if={@checklists == []} id="birdnik-empty">No checklists to review.</p>
 
-      <table
+      <form
         :if={@checklists != []}
-        id="birdnik-checklists"
-        class="block md:table w-full mb-6 text-sm"
-      >
-        <thead class="hidden md:table-header-group">
-          <tr class="text-left font-header text-zinc-600">
-            <th class="pb-2 pr-4 font-medium">ID</th>
-            <th class="pb-2 pr-4 font-medium">Date/time</th>
-            <th class="pb-2 pr-4 font-medium">Location</th>
-            <th class="pb-2 pr-4 font-medium">Status</th>
-            <th class="pb-2 font-medium">Select location</th>
-          </tr>
-        </thead>
-        <tbody class="block md:table-row-group">
-          <tr
-            :for={checklist <- @checklists}
-            id={"birdnik-checklist-#{checklist.id}"}
-            class="block md:table-row border-t border-slate-200 py-3 md:py-0 align-top"
-          >
-            <td class="block md:table-cell md:py-2 md:pr-4">
-              <a
-                href={ExternalChecklist.link_url(checklist)}
-                target="_blank"
-                rel="noopener"
-                tabindex="-1"
-              >{checklist.external_id}</a>
-            </td>
-            <td class="block md:table-cell md:py-2 md:pr-4 md:whitespace-nowrap">{checklist.time}</td>
-            <td class="block md:table-cell md:py-2 md:pr-4">
-              <span class="block text-base font-medium text-zinc-900">{checklist.location_name}</span>
-              <span class="block text-zinc-600">{region(checklist)}</span>
-            </td>
-            <td
-              id={"birdnik-checklist-#{checklist.id}-status"}
-              class="block md:table-cell md:py-2 md:pr-4"
-            >
-              <div class="md:w-40">
-                <span class={["whitespace-nowrap font-medium", status_class(checklist)]}>
-                  <.icon name={status_icon(checklist)} class={status_icon_class(checklist)} />
-                  {status_text(checklist)}
-                </span>
-                <span :if={checklist.status == :failed} class="block text-red-700">
-                  {checklist.error}
-                </span>
-              </div>
-            </td>
-            <td class="block md:table-cell pt-2 md:py-1.5 md:min-w-80">
-              <LocationAutocomplete.location_autocomplete
-                :if={checklist.status != :imported}
-                id={"birdnik-location-#{checklist.id}"}
-                aria_label={"Location for #{checklist.external_id}"}
-                compact
-                current_value={location_display(checklist)}
-                on_select_event="birdnik_location"
-                on_select_params={%{"checklist_id" => checklist.id}}
-                notify_to={{__MODULE__, @id}}
-                scope={@scope}
-                filter={Location.Filter.for_checklist_input()}
-              />
-              <.link
-                :if={checklist.status != :imported and checklist.location_name}
-                id={"birdnik-checklist-#{checklist.id}-new-location"}
-                href={~p"/my/locations/new?#{ExternalChecklist.new_location_params(checklist)}"}
-                target="_blank"
-                rel="noopener"
-                tabindex="-1"
-                class="inline-block mt-1"
-              >New location</.link>
-              <div :if={checklist.status == :imported}>
-                <.link
-                  id={"birdnik-checklist-#{checklist.id}-link"}
-                  navigate={~p"/my/checklists/#{checklist.checklist_id}"}
-                  class="block font-medium"
-                >Checklist #{checklist.checklist_id}</.link>
-                <span class="block text-zinc-600">{location_display(checklist)}</span>
-              </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-
-      <.button
-        :if={@checklists != []}
-        id="birdnik-import"
-        phx-click="import"
+        id="birdnik-import-form"
+        phx-submit="import"
         phx-target={@myself}
-        phx-disable-with="Requesting…"
       >
-        Import
-      </.button>
+        <table
+          id="birdnik-checklists"
+          class="block md:table w-full mb-6 text-sm"
+        >
+          <thead class="hidden md:table-header-group">
+            <tr class="text-left font-header text-zinc-600">
+              <th class="pb-2 pr-4 font-medium">ID</th>
+              <th class="pb-2 pr-4 font-medium">Date/time</th>
+              <th class="pb-2 pr-4 font-medium">Location</th>
+              <th class="pb-2 pr-4 font-medium">Status</th>
+              <th class="pb-2 font-medium">Select location</th>
+            </tr>
+          </thead>
+          <tbody class="block md:table-row-group">
+            <tr
+              :for={checklist <- @checklists}
+              id={"birdnik-checklist-#{checklist.id}"}
+              class="block md:table-row border-t border-slate-200 py-3 md:py-0 align-top"
+            >
+              <td class="block md:table-cell md:py-2 md:pr-4">
+                <a
+                  href={ExternalChecklist.link_url(checklist)}
+                  target="_blank"
+                  rel="noopener"
+                  tabindex="-1"
+                >{checklist.external_id}</a>
+              </td>
+              <td class="block md:table-cell md:py-2 md:pr-4 md:whitespace-nowrap">
+                {checklist.time}
+              </td>
+              <td class="block md:table-cell md:py-2 md:pr-4">
+                <span class="block text-base font-medium text-zinc-900">{checklist.location_name}</span>
+                <span class="block text-zinc-600">{region(checklist)}</span>
+              </td>
+              <td
+                id={"birdnik-checklist-#{checklist.id}-status"}
+                class="block md:table-cell md:py-2 md:pr-4"
+              >
+                <div class="md:w-40">
+                  <span class={["whitespace-nowrap font-medium", status_class(checklist)]}>
+                    <.icon name={status_icon(checklist)} class={status_icon_class(checklist)} />
+                    {status_text(checklist)}
+                  </span>
+                  <span :if={checklist.status == :failed} class="block text-red-700">
+                    {checklist.error}
+                  </span>
+                </div>
+              </td>
+              <td class="block md:table-cell pt-2 md:py-1.5 md:min-w-80">
+                <LocationAutocomplete.location_autocomplete
+                  :if={checklist.status != :imported}
+                  id={"birdnik-location-#{checklist.id}"}
+                  aria_label={"Location for #{checklist.external_id}"}
+                  compact
+                  current_value={location_display(checklist)}
+                  on_select_event="birdnik_location"
+                  on_select_params={%{"checklist_id" => checklist.id}}
+                  notify_to={{__MODULE__, @id}}
+                  scope={@scope}
+                  filter={Location.Filter.for_checklist_input()}
+                />
+                <.link
+                  :if={checklist.status != :imported and checklist.location_name}
+                  id={"birdnik-checklist-#{checklist.id}-new-location"}
+                  href={~p"/my/locations/new?#{ExternalChecklist.new_location_params(checklist)}"}
+                  target="_blank"
+                  rel="noopener"
+                  tabindex="-1"
+                  class="inline-block mt-1"
+                >New location</.link>
+                <div :if={checklist.status == :imported}>
+                  <.link
+                    id={"birdnik-checklist-#{checklist.id}-link"}
+                    navigate={~p"/my/checklists/#{checklist.checklist_id}"}
+                    class="block font-medium"
+                  >Checklist #{checklist.checklist_id}</.link>
+                  <span class="block text-zinc-600">{location_display(checklist)}</span>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <.button
+          id="birdnik-import"
+          type="submit"
+          phx-disable-with="Requesting…"
+          aria-keyshortcuts="Meta+Enter Control+Enter"
+        >
+          Import
+        </.button>
+      </form>
     </div>
     """
   end

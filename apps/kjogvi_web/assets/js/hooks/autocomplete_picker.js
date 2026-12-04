@@ -8,7 +8,8 @@
 // Pushes the following events to the input's `phx-target`:
 //
 //   - "nav"                {direction: "up" | "down"} on ArrowUp/ArrowDown
-//   - "nav_select"         on Enter or Tab (commits the highlighted result)
+//   - "nav_select"         on Enter (without Cmd/Ctrl) or Tab (commits the
+//                          highlighted result)
 //   - "abandon"            on Escape (revert the field; selection unchanged)
 //   - "highlight_result"   {index} on mouseover over a result row
 //   - "focus"              when the input regains focus (reopens dropdown)
@@ -67,7 +68,8 @@ export default {
       } else if (e.key === "ArrowUp") {
         e.preventDefault()
         this.pushEventTo(this.el, "nav", {direction: "up"})
-      } else if (e.key === "Enter") {
+      } else if (e.key === "Enter" && !(e.metaKey || e.ctrlKey)) {
+        // Cmd/Ctrl+Enter is left to the global form-submit shortcut.
         e.preventDefault()
         if (this.el.dataset.keepFocusOnSelect === "true") {
           // Multi-select host: commit but stay in the field so the user
