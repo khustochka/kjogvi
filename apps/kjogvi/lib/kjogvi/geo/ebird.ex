@@ -378,28 +378,54 @@ defmodule Kjogvi.Geo.Ebird do
   end
 
   @doc """
-  The common location of the eBird region each `{county, state_prov}` pair
-  names, keyed by the pair: the county's subdivision2, else the state/province's
-  subdivision1. A name shared by several regions resolves to `nil`.
+  Resolves `{county, state_prov, country}` names, as eBird displays them, to
+  `%{state_code: code, location_id: id}` keyed by the triple: the eBird code of
+  the state/province (of the country when there is none), and the common
+  location of the most specific linked region — county, state/province or
+  country. A name shared by several regions resolves to `nil`; a `nil` country
+  doesn't narrow the state/province.
   """
-  def region_location_ids(pairs) do
-    counties = pairs |> Enum.map(&elem(&1, 0)) |> Enum.reject(&is_nil/1) |> Enum.uniq()
-    states = pairs |> Enum.map(&elem(&1, 1)) |> Enum.reject(&is_nil/1) |> Enum.uniq()
+  def resolve_display_names(triples) do
+    names = fn index ->
+      triples |> Enum.map(&elem(&1, index)) |> Enum.reject(&is_nil/1) |> Enum.uniq()
+    end
 
-    regions =
-      EbirdLocation.Query.linked_regions_by_names(states, counties)
+    rows =
+      EbirdLocation.Query.by_display_names(names.(2), names.(1), names.(0))
       |> Repo.all()
-      |> Enum.group_by(fn {state, name, type, _} -> {type, state, name} end, &elem(&1, 3))
+      |> Enum.group_by(& &1.location_type)
 
-    Map.new(pairs, fn {county, state} = pair ->
-      {pair,
-       only_one(regions[{:subdivision2, state, county}]) ||
-         only_one(regions[{:subdivision1, state, state}])}
-    end)
+    Map.new(triples, &{&1, resolve_display_name(&1, rows)})
   end
 
-  defp only_one([location_id]), do: location_id
-  defp only_one(_location_ids), do: nil
+  defp resolve_display_name({county, state_prov, country}, rows) do
+    country_row = only_one(rows[:country], &(&1.name == country))
+
+    state_row =
+      only_one(rows[:subdivision1], &(&1.name == state_prov and country in [nil, &1.country]))
+
+    county_row =
+      state_row &&
+        only_one(
+          rows[:subdivision2],
+          &(&1.name == county and &1.subnational1_code == state_row.code)
+        )
+
+    %{
+      state_code:
+        if(state_prov, do: state_row && state_row.code, else: country_row && country_row.code),
+      location_id: Enum.find_value([county_row, state_row, country_row], &(&1 && &1.location_id))
+    }
+  end
+
+  defp only_one(nil, _fun), do: nil
+
+  defp only_one(rows, fun) do
+    case Enum.filter(rows, fun) do
+      [row] -> row
+      _ -> nil
+    end
+  end
 
   @doc """
   Subdivision2 import progress per subdivision1 of one eBird country:

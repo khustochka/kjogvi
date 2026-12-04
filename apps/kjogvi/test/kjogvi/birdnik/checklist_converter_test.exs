@@ -92,4 +92,23 @@ defmodule Kjogvi.Birdnik.ChecklistConverterTest do
   test "keeps an uncounted X verbatim" do
     assert %{quantity: "X"} = observation(%{"count" => "X"})
   end
+
+  describe "user_location_attrs/1" do
+    test "takes the eBird location id and coordinates" do
+      assert ChecklistConverter.user_location_attrs(
+               Map.merge(@data, %{"loc_id" => "L123", "lat" => 50.51, "lon" => 30.79})
+             ) == %{ebird_loc_id: "L123", lat: 50.51, lon: 30.79}
+    end
+
+    test "is nil without a location id" do
+      assert ChecklistConverter.user_location_attrs(Map.put(@data, "loc_id", nil)) == nil
+      assert ChecklistConverter.user_location_attrs(@data) == nil
+    end
+
+    test "rejects an unexpected location id" do
+      assert_raise CaseClauseError, fn ->
+        ChecklistConverter.user_location_attrs(Map.put(@data, "loc_id", 123))
+      end
+    end
+  end
 end

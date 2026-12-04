@@ -13,6 +13,8 @@ defmodule Kjogvi.Birdnik do
     * **Import** (`request_import/2` → `import_checklist/3`): the reviewed
       checklists that have a location picked are fetched, and Birdnik pushes
       each one, which becomes a `Kjogvi.Birding.Checklist` at that location.
+      The picked location is remembered for the checklist's eBird location
+      (`Kjogvi.Ebird.UserLocation`), unless that is mapped already.
 
   Changes are broadcast on the user's topic (`subscribe/1`) as
   `{:birdnik, :preloaded, count}`, `{:birdnik, :preload_failed, message}` and
@@ -28,6 +30,7 @@ defmodule Kjogvi.Birdnik do
   alias Kjogvi.Birdnik.ExternalChecklist
   alias Kjogvi.Birdnik.ExternalChecklist.Query
   alias Kjogvi.Birdnik.ExternalChecklistPreload
+  alias Kjogvi.Ebird.UserLocation
   alias Kjogvi.Repo
   alias Kjogvi.Util.PubSubTopic
 
@@ -54,7 +57,7 @@ defmodule Kjogvi.Birdnik do
 
   @doc """
   The checklists to review, each with the parent suggested for a new location:
-  the common location of its eBird county, else of its state/province.
+  the common location of its eBird county, state/province or country.
   """
   def list_reviewable(user) do
     checklists =
@@ -65,15 +68,16 @@ defmodule Kjogvi.Birdnik do
       |> Kjogvi.Geo.Location.Query.preload_levels()
       |> Repo.all()
 
-    parent_ids =
-      checklists
-      |> Enum.map(&{&1.county, &1.state_prov})
-      |> Kjogvi.Geo.Ebird.region_location_ids()
+    regions = checklists |> Enum.map(&region_names/1) |> Kjogvi.Geo.Ebird.resolve_display_names()
 
     Enum.map(
       checklists,
-      &%{&1 | suggested_parent_id: Map.fetch!(parent_ids, {&1.county, &1.state_prov})}
+      &%{&1 | suggested_parent_id: Map.fetch!(regions, region_names(&1)).location_id}
     )
+  end
+
+  defp region_names(external_checklist) do
+    {external_checklist.county, external_checklist.state_prov, external_checklist.country}
   end
 
   def last_preload_at(user) do
@@ -178,20 +182,30 @@ defmodule Kjogvi.Birdnik do
     names = unmatched |> Enum.map(& &1.location_name) |> Enum.reject(&is_nil/1) |> Enum.uniq()
 
     mapped =
-      Kjogvi.Ebird.UserLocation.Query.by_user(user)
-      |> Kjogvi.Ebird.UserLocation.Query.mapped_by_names(names)
+      UserLocation.Query.by_user(user)
+      |> UserLocation.Query.mapped_by_names(names)
       |> Repo.all()
       |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
 
+    regions = unmatched |> Enum.map(&region_names/1) |> Kjogvi.Geo.Ebird.resolve_display_names()
     by_name = Kjogvi.Geo.checklist_location_ids_by_names(user, names)
 
-    for %{location_name: name, county: county, state_prov: state_prov} = external_checklist <-
-          unmatched,
-        location_id = only_one(mapped[{name, county, state_prov}]) || only_one(by_name[name]) do
+    for external_checklist <- unmatched,
+        location_id = automatch(external_checklist, mapped, regions, by_name) do
       external_checklist
       |> ExternalChecklist.location_changeset(%{location_id: location_id})
       |> Repo.update!()
     end
+  end
+
+  defp automatch(
+         %{location_name: name, county: county} = external_checklist,
+         mapped,
+         regions,
+         by_name
+       ) do
+    %{state_code: state_code} = Map.fetch!(regions, region_names(external_checklist))
+    only_one(mapped[{name, county, state_code}]) || only_one(by_name[name])
   end
 
   defp only_one(nil), do: nil
@@ -305,10 +319,10 @@ defmodule Kjogvi.Birdnik do
   end
 
   defp do_import(user, external_checklist, {:ok, data}) do
-    with {:ok, attrs} <- convert(external_checklist, data),
+    with {:ok, attrs, user_location_attrs} <- convert(external_checklist, data),
          {:ok, attrs} <- resolve_taxa(user, attrs),
          {:ok, {checklist, external_checklist}} <-
-           insert_checklist(user, external_checklist, attrs) do
+           insert_checklist(user, external_checklist, attrs, user_location_attrs) do
       broadcast(user, {:checklist_updated, external_checklist})
       {:ok, checklist}
     else
@@ -325,7 +339,7 @@ defmodule Kjogvi.Birdnik do
       |> ChecklistConverter.checklist_attrs(data)
       |> Map.put(:location_id, external_checklist.location_id)
 
-    {:ok, attrs}
+    {:ok, attrs, ChecklistConverter.user_location_attrs(data)}
   rescue
     exception ->
       Logger.warning(
@@ -352,10 +366,11 @@ defmodule Kjogvi.Birdnik do
 
   # A concurrent insert of the same eBird id waits for the other transaction
   # and then violates the unique index, surfacing as `:ebird_id_taken`.
-  defp insert_checklist(user, external_checklist, attrs) do
+  defp insert_checklist(user, external_checklist, attrs, user_location_attrs) do
     Repo.transact(fn ->
       with {:ok, checklist} <- Birding.create_imported_checklist(user, attrs),
-           {:ok, external_checklist} <- imported(external_checklist, checklist) do
+           {:ok, external_checklist} <- imported(external_checklist, checklist),
+           {:ok, _} <- remember_user_location(user, external_checklist, user_location_attrs) do
         {:ok, {checklist, external_checklist}}
       end
     end)
@@ -367,6 +382,40 @@ defmodule Kjogvi.Birdnik do
 
       other ->
         other
+    end
+  end
+
+  defp remember_user_location(_user, _external_checklist, nil), do: {:ok, nil}
+  defp remember_user_location(_user, %{location_name: nil}, _attrs), do: {:ok, nil}
+
+  defp remember_user_location(user, external_checklist, %{ebird_loc_id: ebird_loc_id} = attrs) do
+    UserLocation.Query.by_user(user)
+    |> UserLocation.Query.by_ebird_loc_id([ebird_loc_id])
+    |> Repo.one()
+    |> case do
+      %UserLocation{location_id: nil} = user_location ->
+        user_location
+        |> UserLocation.changeset(%{location_id: external_checklist.location_id})
+        |> Repo.update()
+
+      %UserLocation{} = user_location ->
+        {:ok, user_location}
+
+      nil ->
+        names = region_names(external_checklist)
+        %{^names => %{state_code: state}} = Kjogvi.Geo.Ebird.resolve_display_names([names])
+
+        %UserLocation{}
+        |> UserLocation.changeset(
+          Map.merge(attrs, %{
+            user_id: user.id,
+            name: external_checklist.location_name,
+            county: external_checklist.county,
+            state: state,
+            location_id: external_checklist.location_id
+          })
+        )
+        |> Repo.insert()
     end
   end
 

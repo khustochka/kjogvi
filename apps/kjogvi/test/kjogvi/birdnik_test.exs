@@ -14,7 +14,8 @@ defmodule Kjogvi.BirdnikTest do
         "time" => "23 Sep 2026 7:15 AM",
         "location" => "Brovary",
         "county" => "Brovarskyi",
-        "state_prov" => "Kyiv, UA",
+        "state_prov" => "Kyiv Oblast",
+        "country" => "Ukraine",
         "url" => "https://ebird.org/checklist/#{external_id}"
       },
       overrides
@@ -80,8 +81,10 @@ defmodule Kjogvi.BirdnikTest do
 
       assert {:ok, 2} = Birdnik.apply_preload(user, [preload_row("S1"), preload_row("S2")])
 
-      assert [%{external_id: "S2"}, %{external_id: "S1", location_name: "Brovary"}] =
-               Birdnik.list_reviewable(user)
+      assert [
+               %{external_id: "S2"},
+               %{external_id: "S1", location_name: "Brovary", country: "Ukraine"}
+             ] = Birdnik.list_reviewable(user)
 
       assert_received {:birdnik, :preloaded, 2}
     end
@@ -165,7 +168,8 @@ defmodule Kjogvi.BirdnikTest do
 
     test "matches a location mapped from the user's eBird data" do
       user = Kjogvi.AccountsFixtures.user_fixture()
-      insert(:ebird_subdivision1, code: "UA-30", country_code: "UA", name: "Kyiv, UA")
+      insert(:ebird_location, code: "UA", name: "Ukraine")
+      insert(:ebird_subdivision1, code: "UA-30", country_code: "UA", name: "Kyiv Oblast")
       location = insert(:location)
       [first, second] = insert_pair(:location)
 
@@ -236,10 +240,14 @@ defmodule Kjogvi.BirdnikTest do
   end
 
   describe "list_reviewable/1" do
-    test "suggests the location of the county, else the state/province, as a new location's parent" do
+    test "suggests the location of the county, state/province or country as a new location's parent" do
       user = Kjogvi.AccountsFixtures.user_fixture()
+      country = insert(:country)
       state = insert(:location, location_type: :subdivision1)
       county = insert(:location, location_type: :subdivision2)
+
+      insert(:ebird_location, code: "CA", name: "Canada", location: country)
+      insert(:ebird_location, code: "US", name: "United States")
 
       insert(:ebird_subdivision1,
         code: "CA-MB",
@@ -248,6 +256,8 @@ defmodule Kjogvi.BirdnikTest do
         location: state
       )
 
+      insert(:ebird_subdivision1, code: "US-MB", country_code: "US", name: "Manitoba")
+
       insert(:ebird_subdivision2,
         code: "CA-MB-EL",
         subnational1_code: "CA-MB",
@@ -255,13 +265,23 @@ defmodule Kjogvi.BirdnikTest do
         location: county
       )
 
-      in_county = external_checklist(user, %{county: "Winnipeg", state_prov: "Manitoba"})
-      in_state = external_checklist(user, %{county: "Interlake", state_prov: "Manitoba"})
-      elsewhere = external_checklist(user, %{county: "Winnipeg", state_prov: "Ontario"})
+      in_county =
+        external_checklist(user, %{county: "Winnipeg", state_prov: "Manitoba", country: "Canada"})
+
+      in_state =
+        external_checklist(user, %{county: "Interlake", state_prov: "Manitoba", country: "Canada"})
+
+      in_country = external_checklist(user, %{state_prov: "Ontario", country: "Canada"})
+      ambiguous = external_checklist(user, %{county: "Winnipeg", state_prov: "Manitoba"})
 
       parents = Map.new(Birdnik.list_reviewable(user), &{&1.id, &1.suggested_parent_id})
 
-      assert parents == %{in_county.id => county.id, in_state.id => state.id, elsewhere.id => nil}
+      assert parents == %{
+               in_county.id => county.id,
+               in_state.id => state.id,
+               in_country.id => country.id,
+               ambiguous.id => nil
+             }
     end
   end
 
@@ -364,6 +384,54 @@ defmodule Kjogvi.BirdnikTest do
       assert %{status: :imported, checklist_id: checklist_id} = Repo.reload!(external)
       assert checklist_id == checklist.id
       assert_received {:birdnik, :checklist_updated, %{status: :imported}}
+    end
+
+    test "remembers the picked location for the eBird location" do
+      {user, _} = user_with_book()
+      location = insert(:location)
+      insert(:ebird_location, code: "UA", name: "Ukraine")
+      insert(:ebird_subdivision1, code: "UA-30", country_code: "UA", name: "Kyiv Oblast")
+
+      external =
+        external_checklist(user, %{
+          location_id: location.id,
+          location_name: "Brovary",
+          county: "Brovarskyi",
+          state_prov: "Kyiv Oblast",
+          country: "Ukraine"
+        })
+
+      data = Map.merge(fetched([]), %{"loc_id" => "L123", "lat" => 50.51, "lon" => 30.79})
+      {:ok, _} = Birdnik.import_checklist(user, external.external_id, {:ok, data})
+
+      assert [user_location] = Repo.all(Kjogvi.Ebird.UserLocation)
+
+      assert %{
+               ebird_loc_id: "L123",
+               name: "Brovary",
+               county: "Brovarskyi",
+               state: "UA-30",
+               location_id: location_id
+             } = user_location
+
+      assert location_id == location.id
+      assert Decimal.equal?(user_location.lat, "50.51")
+    end
+
+    test "keeps an eBird location's mapping, filling in a missing one" do
+      {user, _} = user_with_book()
+      [picked, mapped] = insert_pair(:location)
+      kept = insert(:ebird_user_location, user: user, ebird_loc_id: "L1", location: mapped)
+      filled = insert(:ebird_user_location, user: user, ebird_loc_id: "L2")
+
+      for loc_id <- ["L1", "L2"] do
+        external = external_checklist(user, %{location_id: picked.id, location_name: "Brovary"})
+        data = Map.put(fetched([]), "loc_id", loc_id)
+        {:ok, _} = Birdnik.import_checklist(user, external.external_id, {:ok, data})
+      end
+
+      assert Repo.reload!(kept).location_id == mapped.id
+      assert Repo.reload!(filled).location_id == picked.id
     end
 
     test "deletes the imported external checklist along with its checklist" do

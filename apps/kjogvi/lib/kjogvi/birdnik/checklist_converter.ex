@@ -1,7 +1,8 @@
 defmodule Kjogvi.Birdnik.ChecklistConverter do
   @moduledoc """
   Pure conversion of a checklist fetched by Birdnik (see `docs/birdnik.md` in
-  Birdnik) into `Kjogvi.Birding.Checklist.import_changeset/2` attrs.
+  Birdnik) into `Kjogvi.Birding.Checklist.import_changeset/2` attrs, and of its
+  eBird location into `Kjogvi.Ebird.UserLocation` attrs.
 
   Values arrive as shown on the eBird checklist page; data of an unexpected
   shape raises, for the caller to handle. Taxa are not resolved
@@ -23,6 +24,16 @@ defmodule Kjogvi.Birdnik.ChecklistConverter do
     "Area" => "AREA",
     "Historical" => "HISTORICAL"
   }
+
+  @doc """
+  The eBird location id and coordinates; `nil` when Birdnik sends no id.
+  """
+  def user_location_attrs(data) do
+    case data["loc_id"] do
+      nil -> nil
+      "L" <> _ = loc_id -> %{ebird_loc_id: loc_id, lat: data["lat"], lon: data["lon"]}
+    end
+  end
 
   def checklist_attrs(external_id, data) do
     notes = blank_to_nil(data["notes"])

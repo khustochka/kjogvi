@@ -3,7 +3,7 @@ defmodule Kjogvi.Birdnik.ExternalChecklist do
   An external checklist preloaded from Birdnik, awaiting review and import as a
   `Kjogvi.Birding.Checklist`.
 
-  The preload fields (`time`, `location_name`, `county`, `state_prov`) are
+  The preload fields (`time`, `location_name`, `county`, `state_prov`, `country`) are
   display text as shown on eBird, not parsed. The user picks the `location` the
   checklist is imported at; `status` tracks the import:
   `pending → requested → imported | failed`. An imported one links its
@@ -15,7 +15,7 @@ defmodule Kjogvi.Birdnik.ExternalChecklist do
 
   import Ecto.Changeset
 
-  @preload_fields [:external_id, :time, :location_name, :county, :state_prov, :url]
+  @preload_fields [:external_id, :time, :location_name, :county, :state_prov, :country, :url]
 
   @preload_types Map.new(@preload_fields, &{&1, :string})
 
@@ -30,6 +30,7 @@ defmodule Kjogvi.Birdnik.ExternalChecklist do
     field :location_name, :string
     field :county, :string
     field :state_prov, :string
+    field :country, :string
     field :url, :string
 
     field :status, Ecto.Enum,

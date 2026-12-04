@@ -292,7 +292,7 @@ defmodule KjogviWeb.Live.My.Imports.Birdnik do
   end
 
   defp region(checklist) do
-    [checklist.county, checklist.state_prov]
+    [checklist.county, checklist.state_prov, checklist.country]
     |> Enum.reject(&is_nil/1)
     |> Enum.join(", ")
   end

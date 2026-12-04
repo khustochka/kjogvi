@@ -52,19 +52,28 @@ defmodule Kjogvi.Geo.EbirdLocation.Query do
   end
 
   @doc """
-  Linked subdivision1 rows named in `state_names`, and linked subdivision2 rows
-  named in `county_names` under them, as
-  `{state_name, name, location_type, location_id}`.
+  Countries named in `country_names`, subdivision1s named in `state_names`, and
+  subdivision2s named in `county_names` under those, each with its country's name.
   """
-  def linked_regions_by_names(query \\ EbirdLocation, state_names, county_names) do
+  def by_display_names(query \\ EbirdLocation, country_names, state_names, county_names) do
     from e in query,
-      join: s1 in EbirdLocation,
+      join: c in EbirdLocation,
+      on: c.location_type == :country and c.code == e.country_code,
+      left_join: s1 in EbirdLocation,
       on: s1.location_type == :subdivision1 and s1.code == e.subnational1_code,
-      where: not is_nil(e.location_id) and s1.name in ^state_names,
       where:
-        e.location_type == :subdivision1 or
-          (e.location_type == :subdivision2 and e.name in ^county_names),
-      select: {s1.name, e.name, e.location_type, e.location_id}
+        (e.location_type == :country and e.name in ^country_names) or
+          (e.location_type == :subdivision1 and e.name in ^state_names) or
+          (e.location_type == :subdivision2 and e.name in ^county_names and
+             s1.name in ^state_names),
+      select: %{
+        location_type: e.location_type,
+        code: e.code,
+        name: e.name,
+        subnational1_code: e.subnational1_code,
+        country: c.name,
+        location_id: e.location_id
+      }
   end
 
   @doc """

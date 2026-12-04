@@ -46,13 +46,26 @@ defmodule KjogviWeb.Live.My.Imports.BirdnikTest do
   end
 
   test "lists reviewable checklists", %{conn: conn, admin: admin} do
-    checklist = external_checklist(admin)
+    checklist =
+      external_checklist(admin, %{
+        county: "Brovarskyi",
+        state_prov: "Kyiv Oblast",
+        country: "Ukraine"
+      })
+
     imported = external_checklist(admin, %{status: :imported})
 
     {:ok, lv, _html} = live(conn, ~p"/my/imports")
 
     assert has_element?(lv, "#birdnik-checklist-#{checklist.id}", checklist.external_id)
     assert has_element?(lv, "#birdnik-checklist-#{checklist.id}", "Brovary")
+
+    assert has_element?(
+             lv,
+             "#birdnik-checklist-#{checklist.id}",
+             "Brovarskyi, Kyiv Oblast, Ukraine"
+           )
+
     refute has_element?(lv, "#birdnik-checklist-#{imported.id}")
   end
 
