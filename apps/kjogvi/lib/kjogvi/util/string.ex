@@ -1,6 +1,6 @@
 defmodule Kjogvi.Util.String do
   @moduledoc """
-  String helpers for accent-insensitive search and matching.
+  String helpers for accent-insensitive search, matching and slugs.
 
   Two transforms with deliberately different scope:
 
@@ -74,5 +74,18 @@ defmodule Kjogvi.Util.String do
     |> String.downcase()
     |> String.replace(~r/[^\p{L}\p{N}]+/u, " ")
     |> String.trim()
+  end
+
+  @doc """
+  URL slug: `strip_diacritics/1`, downcased, with every run of other characters
+  turned into a single hyphen.
+  """
+  @spec slugify(String.t()) :: String.t()
+  def slugify(string) do
+    string
+    |> strip_diacritics()
+    |> String.downcase()
+    |> String.replace(~r/[^a-z0-9]+/, "-")
+    |> String.trim("-")
   end
 end

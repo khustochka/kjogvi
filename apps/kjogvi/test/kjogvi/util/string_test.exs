@@ -16,6 +16,13 @@ defmodule Kjogvi.Util.StringTest do
     end
   end
 
+  describe "slugify/1" do
+    test "folds diacritics and joins words with single hyphens" do
+      assert US.slugify("Winnipeg--Fraser's Grove Park") == "winnipeg-fraser-s-grove-park"
+      assert US.slugify(" Łódź (Old Town) ") == "lodz-old-town"
+    end
+  end
+
   describe "normalize_for_match/1" do
     test "strips diacritics, downcases, collapses punctuation and whitespace" do
       assert US.normalize_for_match("Rhône–Alpes") == "rhone alpes"

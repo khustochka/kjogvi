@@ -4,7 +4,9 @@ defmodule KjogviWeb.Live.Locations.Form do
   (`/my/locations`, the user's own locations) and `:admin`
   (`/admin/locations`, the common locations dataset — locations are created
   unowned, the type select includes the common-only `country`/`subdivision1`
-  levels, and the parent picker offers common locations only).
+  levels, and the parent picker offers common locations only). A new location
+  can be preset with the `parent_id`, `name_en`, `slug`, `lat` and `lon` query
+  params.
 
   State is split into:
     * `@location` — the pristine DB row (or a fresh struct for `:create`). Never
@@ -37,7 +39,7 @@ defmodule KjogviWeb.Live.Locations.Form do
   end
 
   @impl true
-  def handle_params(%{"slug" => slug}, _url, socket) do
+  def handle_params(%{"slug" => slug}, _url, %{assigns: %{live_action: :edit}} = socket) do
     case load_editable(socket, slug) do
       {:ok, location} ->
         parent_id = Location.parent_id_from_levels(location)
@@ -76,7 +78,11 @@ defmodule KjogviWeb.Live.Locations.Form do
       |> assign(:action, :create)
       |> assign(:location, %Location{is_private: false})
       |> assign(:parent_struct, parent_struct)
-      |> assign_form(%{"parent_id" => parent_id})
+      |> assign_form(
+        params
+        |> Map.take(~w(name_en slug lat lon))
+        |> Map.put("parent_id", parent_id)
+      )
     }
   end
 

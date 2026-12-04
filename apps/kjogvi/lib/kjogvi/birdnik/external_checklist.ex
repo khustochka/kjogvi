@@ -18,6 +18,9 @@ defmodule Kjogvi.Birdnik.ExternalChecklist do
 
   @preload_types Map.new(@preload_fields, &{&1, :string})
 
+  # eBird names a location picked on the map by its coordinates, e.g. "Rossmere (49.9301, -97.0951)".
+  @coords_regex ~r/[\s,]*\(?\s*(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)\s*\)?/
+
   def preload_fields, do: @preload_fields
 
   schema "external_checklists" do
@@ -61,6 +64,25 @@ defmodule Kjogvi.Birdnik.ExternalChecklist do
   end
 
   def preload_attrs(row), do: {:error, "not an object: #{inspect(row)}"}
+
+  @doc """
+  Query params presetting a new location after the preloaded one: its name and
+  slug, and the coordinates found in the name, taken out of it.
+  """
+  def new_location_params(%__MODULE__{location_name: location_name}) do
+    name = @coords_regex |> Regex.replace(location_name, "") |> String.trim()
+
+    coords =
+      case Regex.run(@coords_regex, location_name, capture: :all_but_first) do
+        [lat, lon] -> [lat: lat, lon: lon]
+        nil -> []
+      end
+
+    Enum.reject(
+      [name_en: name, slug: Kjogvi.Util.String.slugify(name)] ++ coords,
+      &match?({_, ""}, &1)
+    )
+  end
 
   @doc """
   The Birdnik-provided link, falling back to the eBird checklist page.

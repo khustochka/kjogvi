@@ -228,6 +228,15 @@ defmodule KjogviWeb.Live.My.Imports.Birdnik do
                 scope={@scope}
                 filter={Location.Filter.for_checklist_input()}
               />
+              <.link
+                :if={checklist.status != :imported and checklist.location_name}
+                id={"birdnik-checklist-#{checklist.id}-new-location"}
+                href={~p"/my/locations/new?#{ExternalChecklist.new_location_params(checklist)}"}
+                target="_blank"
+                rel="noopener"
+                tabindex="-1"
+                class="inline-block mt-1"
+              >New location</.link>
               <div :if={checklist.status == :imported}>
                 <.link
                   id={"birdnik-checklist-#{checklist.id}-link"}

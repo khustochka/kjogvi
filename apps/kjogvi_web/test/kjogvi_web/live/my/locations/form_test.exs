@@ -43,6 +43,16 @@ defmodule KjogviWeb.Live.My.Locations.FormTest do
       assert has_element?(view, "#location-breadcrumbs a", "Locations")
     end
 
+    test "presets fields from the query", %{conn: conn} do
+      {:ok, view, _html} =
+        live(conn, ~p"/my/locations/new?name_en=Zhukiv Island&slug=zhukiv&lat=50.35&lon=30.56")
+
+      assert has_element?(view, "#location_name_en[value='Zhukiv Island']")
+      assert has_element?(view, "#location_slug[value='zhukiv']")
+      assert has_element?(view, "#location_lat[value='50.35']")
+      assert has_element?(view, "#location_lon[value='30.56']")
+    end
+
     test "renders the disabled checkbox but not the admin-only hide_flag", %{conn: conn} do
       {:ok, view, _html} = live(conn, ~p"/my/locations/new")
 

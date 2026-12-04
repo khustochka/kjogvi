@@ -70,6 +70,17 @@ defmodule KjogviWeb.Live.My.Imports.BirdnikTest do
            )
   end
 
+  test "links to a new location named after the preloaded one", %{conn: conn, admin: admin} do
+    checklist = external_checklist(admin, %{location_name: "Zhukiv Island"})
+
+    {:ok, lv, _html} = live(conn, ~p"/my/imports")
+
+    assert has_element?(
+             lv,
+             "#birdnik-checklist-#{checklist.id}-new-location[href='/my/locations/new?name_en=Zhukiv+Island&slug=zhukiv-island']"
+           )
+  end
+
   test "saves a picked location", %{conn: conn, admin: admin} do
     checklist = external_checklist(admin)
     location = insert(:location, name_en: "Zhukiv Island")
