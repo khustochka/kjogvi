@@ -52,6 +52,22 @@ defmodule Kjogvi.Geo.EbirdLocation.Query do
   end
 
   @doc """
+  Linked subdivision1 rows named in `state_names`, and linked subdivision2 rows
+  named in `county_names` under them, as
+  `{state_name, name, location_type, location_id}`.
+  """
+  def linked_regions_by_names(query \\ EbirdLocation, state_names, county_names) do
+    from e in query,
+      join: s1 in EbirdLocation,
+      on: s1.location_type == :subdivision1 and s1.code == e.subnational1_code,
+      where: not is_nil(e.location_id) and s1.name in ^state_names,
+      where:
+        e.location_type == :subdivision1 or
+          (e.location_type == :subdivision2 and e.name in ^county_names),
+      select: {s1.name, e.name, e.location_type, e.location_id}
+  end
+
+  @doc """
   Rows linked to the given common location.
   """
   def for_location(query \\ EbirdLocation, location_id) do

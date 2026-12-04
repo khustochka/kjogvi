@@ -37,6 +37,10 @@ defmodule Kjogvi.Birdnik.ExternalChecklist.Query do
     from [external_checklist: ec] in query, where: not is_nil(ec.location_id)
   end
 
+  def without_location(query) do
+    from [external_checklist: ec] in query, where: is_nil(ec.location_id)
+  end
+
   def excluding_external_ids(query, external_ids) do
     from [external_checklist: ec] in query, where: ec.external_id not in ^external_ids
   end

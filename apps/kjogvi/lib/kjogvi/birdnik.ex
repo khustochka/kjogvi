@@ -52,13 +52,28 @@ defmodule Kjogvi.Birdnik do
     Phoenix.PubSub.subscribe(Kjogvi.PubSub, topic(user))
   end
 
+  @doc """
+  The checklists to review, each with the parent suggested for a new location:
+  the common location of its eBird county, else of its state/province.
+  """
   def list_reviewable(user) do
-    Query.base()
-    |> Query.by_user(user)
-    |> Query.reviewable()
-    |> Query.newest_first()
-    |> Kjogvi.Geo.Location.Query.preload_levels()
-    |> Repo.all()
+    checklists =
+      Query.base()
+      |> Query.by_user(user)
+      |> Query.reviewable()
+      |> Query.newest_first()
+      |> Kjogvi.Geo.Location.Query.preload_levels()
+      |> Repo.all()
+
+    parent_ids =
+      checklists
+      |> Enum.map(&{&1.county, &1.state_prov})
+      |> Kjogvi.Geo.Ebird.region_location_ids()
+
+    Enum.map(
+      checklists,
+      &%{&1 | suggested_parent_id: Map.fetch!(parent_ids, {&1.county, &1.state_prov})}
+    )
   end
 
   def last_preload_at(user) do
@@ -77,7 +92,9 @@ defmodule Kjogvi.Birdnik do
   pushed by Birdnik. Checklists already imported are skipped; the rest are
   upserted, keeping the review state (location, status) of existing ones.
   Pending and failed checklists missing from the list (e.g. submitted on eBird
-  meanwhile) are removed.
+  meanwhile) are removed. A checklist without a location gets the one its eBird
+  location is mapped to by the eBird data import (`Kjogvi.Ebird.UserLocation`),
+  when the name, county and state/province match exactly one.
 
   A list with any malformed row is rejected whole, as dropping the row would
   remove its pending checklist: the raw error is only logged, and both the
@@ -136,16 +153,44 @@ defmodule Kjogvi.Birdnik do
           conflict_target: :user_id
         )
 
-        {:ok,
-         Repo.insert_all(ExternalChecklist, entries,
-           on_conflict:
-             {:replace, (ExternalChecklist.preload_fields() -- [:external_id]) ++ [:updated_at]},
-           conflict_target: [:user_id, :external_id]
-         )}
+        Repo.insert_all(ExternalChecklist, entries,
+          on_conflict:
+            {:replace, (ExternalChecklist.preload_fields() -- [:external_id]) ++ [:updated_at]},
+          conflict_target: [:user_id, :external_id]
+        )
+
+        {:ok, automatch_locations(user)}
       end)
 
     broadcast(user, {:preloaded, length(entries)})
     {:ok, length(entries)}
+  end
+
+  defp automatch_locations(user) do
+    unmatched =
+      Query.base()
+      |> Query.by_user(user)
+      |> Query.reviewable()
+      |> Query.without_location()
+      |> Repo.all()
+
+    names = unmatched |> Enum.map(& &1.location_name) |> Enum.reject(&is_nil/1) |> Enum.uniq()
+
+    mapped =
+      Kjogvi.Ebird.UserLocation.Query.by_user(user)
+      |> Kjogvi.Ebird.UserLocation.Query.mapped_by_names(names)
+      |> Repo.all()
+      |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+
+    for external_checklist <- unmatched,
+        key =
+          {external_checklist.location_name, external_checklist.county,
+           external_checklist.state_prov},
+        [location_id] <- [mapped |> Map.get(key, []) |> Enum.uniq()] do
+      external_checklist
+      |> ExternalChecklist.location_changeset(%{location_id: location_id})
+      |> Repo.update!()
+    end
   end
 
   @doc """

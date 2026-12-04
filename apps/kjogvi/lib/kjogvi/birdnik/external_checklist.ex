@@ -7,7 +7,8 @@ defmodule Kjogvi.Birdnik.ExternalChecklist do
   display text as shown on eBird, not parsed. The user picks the `location` the
   checklist is imported at; `status` tracks the import:
   `pending → requested → imported | failed`. An imported one links its
-  `checklist`, and is deleted along with it.
+  `checklist`, and is deleted along with it. `suggested_parent_id` is the parent
+  offered for a new location after the preloaded one.
   """
 
   use Kjogvi.Schema
@@ -36,6 +37,7 @@ defmodule Kjogvi.Birdnik.ExternalChecklist do
       default: :pending
 
     field :error, :string
+    field :suggested_parent_id, :integer, virtual: true
 
     belongs_to :user, Kjogvi.Accounts.User
     belongs_to :location, Kjogvi.Geo.Location
@@ -67,9 +69,10 @@ defmodule Kjogvi.Birdnik.ExternalChecklist do
 
   @doc """
   Query params presetting a new location after the preloaded one: its name and
-  slug, and the coordinates found in the name, taken out of it.
+  slug, the coordinates found in the name, taken out of it, and the suggested
+  parent.
   """
-  def new_location_params(%__MODULE__{location_name: location_name}) do
+  def new_location_params(%__MODULE__{location_name: location_name} = external_checklist) do
     name = @coords_regex |> Regex.replace(location_name, "") |> String.trim()
 
     coords =
@@ -79,8 +82,9 @@ defmodule Kjogvi.Birdnik.ExternalChecklist do
       end
 
     Enum.reject(
-      [name_en: name, slug: Kjogvi.Util.String.slugify(name)] ++ coords,
-      &match?({_, ""}, &1)
+      [name_en: name, slug: Kjogvi.Util.String.slugify(name)] ++
+        coords ++ [parent_id: external_checklist.suggested_parent_id],
+      &(elem(&1, 1) in [nil, ""])
     )
   end
 

@@ -163,6 +163,49 @@ defmodule Kjogvi.BirdnikTest do
       assert [%{external_id: "S1"}] = Birdnik.list_reviewable(user)
     end
 
+    test "matches a location mapped from the user's eBird data" do
+      user = Kjogvi.AccountsFixtures.user_fixture()
+      insert(:ebird_subdivision1, code: "UA-30", country_code: "UA", name: "Kyiv, UA")
+      location = insert(:location)
+      [first, second] = insert_pair(:location)
+
+      insert(:ebird_user_location,
+        user: user,
+        name: "Brovary",
+        county: "Brovarskyi",
+        state: "UA-30",
+        location: location
+      )
+
+      for location <- [first, second] do
+        insert(:ebird_user_location,
+          user: user,
+          name: "Ambiguous",
+          county: "Brovarskyi",
+          state: "UA-30",
+          location: location
+        )
+      end
+
+      insert(:ebird_user_location,
+        name: "Elsewhere",
+        county: "Brovarskyi",
+        state: "UA-30",
+        location: location
+      )
+
+      Birdnik.apply_preload(user, [
+        preload_row("S1"),
+        preload_row("S2", %{"location" => "Ambiguous"}),
+        preload_row("S3", %{"location" => "Elsewhere"})
+      ])
+
+      assert [%{location_id: nil}, %{location_id: nil}, %{location_id: location_id}] =
+               Birdnik.list_reviewable(user)
+
+      assert location_id == location.id
+    end
+
     test "does not touch another user's checklists" do
       user = Kjogvi.AccountsFixtures.user_fixture()
       other = Kjogvi.AccountsFixtures.user_fixture()
@@ -171,6 +214,36 @@ defmodule Kjogvi.BirdnikTest do
       Birdnik.apply_preload(user, [])
 
       assert [%{external_id: "S1"}] = Birdnik.list_reviewable(other)
+    end
+  end
+
+  describe "list_reviewable/1" do
+    test "suggests the location of the county, else the state/province, as a new location's parent" do
+      user = Kjogvi.AccountsFixtures.user_fixture()
+      state = insert(:location, location_type: :subdivision1)
+      county = insert(:location, location_type: :subdivision2)
+
+      insert(:ebird_subdivision1,
+        code: "CA-MB",
+        country_code: "CA",
+        name: "Manitoba",
+        location: state
+      )
+
+      insert(:ebird_subdivision2,
+        code: "CA-MB-EL",
+        subnational1_code: "CA-MB",
+        name: "Winnipeg",
+        location: county
+      )
+
+      in_county = external_checklist(user, %{county: "Winnipeg", state_prov: "Manitoba"})
+      in_state = external_checklist(user, %{county: "Interlake", state_prov: "Manitoba"})
+      elsewhere = external_checklist(user, %{county: "Winnipeg", state_prov: "Ontario"})
+
+      parents = Map.new(Birdnik.list_reviewable(user), &{&1.id, &1.suggested_parent_id})
+
+      assert parents == %{in_county.id => county.id, in_state.id => state.id, elsewhere.id => nil}
     end
   end
 

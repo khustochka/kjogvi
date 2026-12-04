@@ -16,6 +16,13 @@ defmodule Kjogvi.Birdnik.ExternalChecklistTest do
              }) == [name_en: "Rossmere", slug: "rossmere", lat: "49.9301", lon: "-97.0951"]
     end
 
+    test "presets the suggested parent" do
+      assert ExternalChecklist.new_location_params(%ExternalChecklist{
+               location_name: "Rossmere",
+               suggested_parent_id: 7
+             }) == [name_en: "Rossmere", slug: "rossmere", parent_id: 7]
+    end
+
     test "leaves out the name of a location named only by coordinates" do
       assert ExternalChecklist.new_location_params(%ExternalChecklist{
                location_name: "49.9301,-97.0951"

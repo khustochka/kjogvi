@@ -3,7 +3,8 @@ defmodule Kjogvi.Geo.Ebird do
   The eBird regions reference dataset (`Kjogvi.Geo.EbirdLocation`): match
   status aggregation and the manual resolution operations — linking eBird
   regions to common locations, unlinking, creating a common location from
-  an eBird region, and the bulk subdivision2 import.
+  an eBird region, and the bulk subdivision2 import — and the lookup of
+  regions by the names eBird displays.
 
   Matching passes live in `Kjogvi.Geo.Ebird.Matcher`; the bootstrap import in
   `Kjogvi.Geo.Ebird.Import`.
@@ -375,6 +376,30 @@ defmodule Kjogvi.Geo.Ebird do
       end
     )
   end
+
+  @doc """
+  The common location of the eBird region each `{county, state_prov}` pair
+  names, keyed by the pair: the county's subdivision2, else the state/province's
+  subdivision1. A name shared by several regions resolves to `nil`.
+  """
+  def region_location_ids(pairs) do
+    counties = pairs |> Enum.map(&elem(&1, 0)) |> Enum.reject(&is_nil/1) |> Enum.uniq()
+    states = pairs |> Enum.map(&elem(&1, 1)) |> Enum.reject(&is_nil/1) |> Enum.uniq()
+
+    regions =
+      EbirdLocation.Query.linked_regions_by_names(states, counties)
+      |> Repo.all()
+      |> Enum.group_by(fn {state, name, type, _} -> {type, state, name} end, &elem(&1, 3))
+
+    Map.new(pairs, fn {county, state} = pair ->
+      {pair,
+       only_one(regions[{:subdivision2, state, county}]) ||
+         only_one(regions[{:subdivision1, state, state}])}
+    end)
+  end
+
+  defp only_one([location_id]), do: location_id
+  defp only_one(_location_ids), do: nil
 
   @doc """
   Subdivision2 import progress per subdivision1 of one eBird country:

@@ -79,12 +79,15 @@ defmodule KjogviWeb.Live.My.Imports.Birdnik do
     {:ok, assign(socket, :message, {:error, "Preload failed: #{error}"})}
   end
 
-  # The broadcast checklist lacks the preloaded location, so the listed one's is kept.
+  # The broadcast checklist lacks the preloaded location and suggested parent, so the listed ones are kept.
   def update(%{birdnik_event: {:birdnik, :checklist_updated, updated}}, socket) do
     checklists =
       Enum.map(socket.assigns.checklists, fn
-        %{id: id} = listed when id == updated.id -> %{updated | location: listed.location}
-        listed -> listed
+        %{id: id} = listed when id == updated.id ->
+          %{updated | location: listed.location, suggested_parent_id: listed.suggested_parent_id}
+
+        listed ->
+          listed
       end)
 
     {:ok, assign(socket, :checklists, checklists)}
