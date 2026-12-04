@@ -56,6 +56,20 @@ defmodule KjogviWeb.Live.My.Imports.BirdnikTest do
     refute has_element?(lv, "#birdnik-checklist-#{imported.id}")
   end
 
+  test "keeps only the location pickers in the tab order", %{conn: conn, admin: admin} do
+    checklist = external_checklist(admin)
+
+    {:ok, lv, _html} = live(conn, ~p"/my/imports")
+
+    row = "#birdnik-checklist-#{checklist.id}"
+    assert has_element?(lv, "#{row} a[tabindex='-1']", checklist.external_id)
+
+    assert has_element?(
+             lv,
+             "#{row} #birdnik-location-#{checklist.id}[aria-label='Location for #{checklist.external_id}']"
+           )
+  end
+
   test "saves a picked location", %{conn: conn, admin: admin} do
     checklist = external_checklist(admin)
     location = insert(:location, name_en: "Zhukiv Island")
@@ -170,6 +184,25 @@ defmodule KjogviWeb.Live.My.Imports.BirdnikTest do
     flush_render(lv)
     assert has_element?(lv, "#birdnik-message", "Preload done: 1 checklists.")
     refute has_element?(lv, "#birdnik-last-preload", "unknown")
-    assert has_element?(lv, "#birdnik-checklists li", "Kyiv")
+    assert has_element?(lv, "#birdnik-checklists tr", "Kyiv")
+  end
+
+  test "links an imported checklist", %{conn: conn, admin: admin} do
+    external = external_checklist(admin)
+    checklist = insert(:checklist, user: admin)
+    {:ok, lv, _html} = live(conn, ~p"/my/imports")
+
+    send(
+      lv.pid,
+      {:birdnik, :checklist_updated, %{external | status: :imported, checklist_id: checklist.id}}
+    )
+
+    flush_render(lv)
+
+    assert has_element?(
+             lv,
+             "#birdnik-checklist-#{external.id}-link[href='/my/checklists/#{checklist.id}']",
+             "Checklist ##{checklist.id}"
+           )
   end
 end

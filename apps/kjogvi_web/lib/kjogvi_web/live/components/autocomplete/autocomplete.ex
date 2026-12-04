@@ -76,6 +76,7 @@ defmodule KjogviWeb.Live.Components.Autocomplete do
   # update/2 via assign_new. Keep both layers in sync.
   attr :id, :string, required: true
   attr :label, :string, default: nil
+  attr :aria_label, :string, default: nil
   attr :placeholder, :string, default: "Search..."
   attr :input_value, :string, default: ""
 
@@ -133,6 +134,7 @@ defmodule KjogviWeb.Live.Components.Autocomplete do
      |> assign_new(:compact, fn -> false end)
      |> assign_new(:input_value, fn -> "" end)
      |> assign_new(:label, fn -> nil end)
+     |> assign_new(:aria_label, fn -> nil end)
      |> assign_new(:placeholder, fn -> "Search..." end)
      |> assign_new(:hidden_name, fn -> nil end)
      |> assign_new(:hidden_value, fn -> "" end)
@@ -298,6 +300,7 @@ defmodule KjogviWeb.Live.Components.Autocomplete do
           has_errors={@errors != []}
           hook="AutocompletePicker"
           phx-focus="focus"
+          aria-label={@aria_label}
           data-keep-focus-on-select={@keep_focus_on_select && "true"}
         />
         <input :if={@hidden_name} type="hidden" name={@hidden_name} value={@hidden_value} />

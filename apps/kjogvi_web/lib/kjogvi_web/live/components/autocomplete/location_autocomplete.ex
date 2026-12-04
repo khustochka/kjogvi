@@ -23,6 +23,7 @@ defmodule KjogviWeb.Live.Components.LocationAutocomplete do
   attr :current_value, :string, default: ""
 
   attr :label, :string, default: nil
+  attr :aria_label, :string, default: nil
   attr :placeholder, :string, default: nil
   attr :on_select_event, :string, required: true
   attr :on_select_params, :map, default: %{}
@@ -54,6 +55,7 @@ defmodule KjogviWeb.Live.Components.LocationAutocomplete do
       hidden_value={@hidden_value}
       input_value={@current_value}
       label={@label}
+      aria_label={@aria_label}
       placeholder={@placeholder}
       search_fn={@search_fn}
       on_select_event={@on_select_event}
