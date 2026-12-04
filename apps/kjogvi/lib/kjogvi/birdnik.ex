@@ -94,7 +94,8 @@ defmodule Kjogvi.Birdnik do
   Pending and failed checklists missing from the list (e.g. submitted on eBird
   meanwhile) are removed. A checklist without a location gets the one its eBird
   location is mapped to by the eBird data import (`Kjogvi.Ebird.UserLocation`),
-  when the name, county and state/province match exactly one.
+  when the name, county and state/province match exactly one; failing that, the
+  one location visible to the user named the same.
 
   A list with any malformed row is rejected whole, as dropping the row would
   remove its pending checklist: the raw error is only logged, and both the
@@ -182,14 +183,23 @@ defmodule Kjogvi.Birdnik do
       |> Repo.all()
       |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
 
-    for external_checklist <- unmatched,
-        key =
-          {external_checklist.location_name, external_checklist.county,
-           external_checklist.state_prov},
-        [location_id] <- [mapped |> Map.get(key, []) |> Enum.uniq()] do
+    by_name = Kjogvi.Geo.checklist_location_ids_by_names(user, names)
+
+    for %{location_name: name, county: county, state_prov: state_prov} = external_checklist <-
+          unmatched,
+        location_id = only_one(mapped[{name, county, state_prov}]) || only_one(by_name[name]) do
       external_checklist
       |> ExternalChecklist.location_changeset(%{location_id: location_id})
       |> Repo.update!()
+    end
+  end
+
+  defp only_one(nil), do: nil
+
+  defp only_one(location_ids) do
+    case Enum.uniq(location_ids) do
+      [location_id] -> location_id
+      _ -> nil
     end
   end
 

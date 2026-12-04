@@ -86,6 +86,10 @@ defmodule Kjogvi.Geo.Location.Query do
     from l in query, where: l.user_id == ^user.id
   end
 
+  def by_names(query, names) do
+    from l in query, where: l.name_en in ^names
+  end
+
   def by_ids(query, ids) do
     from l in query, where: l.id in ^ids
   end

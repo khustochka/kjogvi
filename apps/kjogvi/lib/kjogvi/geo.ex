@@ -311,6 +311,19 @@ defmodule Kjogvi.Geo do
     |> Location.Query.put_levels()
   end
 
+  @doc """
+  Ids of the locations visible to `user` that a checklist may be at, named in
+  `names`, as `%{name_en => [id]}`.
+  """
+  def checklist_location_ids_by_names(user, names) do
+    Location
+    |> Location.Query.for_user(user)
+    |> Location.Query.apply_filter(Location.Filter.for_checklist_input())
+    |> Location.Query.by_names(names)
+    |> Repo.all()
+    |> Enum.group_by(& &1.name_en, & &1.id)
+  end
+
   def location_by_slug(slug) do
     Location
     |> Location.Query.by_slug(slug)

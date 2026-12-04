@@ -206,6 +206,24 @@ defmodule Kjogvi.BirdnikTest do
       assert location_id == location.id
     end
 
+    test "falls back to the user's one location of the same name" do
+      user = Kjogvi.AccountsFixtures.user_fixture()
+      location = insert(:location, name_en: "Brovary", user: user)
+      insert(:location, name_en: "Elsewhere", user: Kjogvi.AccountsFixtures.user_fixture())
+      insert_pair(:location, name_en: "Twice", user: user)
+
+      Birdnik.apply_preload(user, [
+        preload_row("S1"),
+        preload_row("S2", %{"location" => "Elsewhere"}),
+        preload_row("S3", %{"location" => "Twice"})
+      ])
+
+      assert [%{location_id: nil}, %{location_id: nil}, %{location_id: location_id}] =
+               Birdnik.list_reviewable(user)
+
+      assert location_id == location.id
+    end
+
     test "does not touch another user's checklists" do
       user = Kjogvi.AccountsFixtures.user_fixture()
       other = Kjogvi.AccountsFixtures.user_fixture()
