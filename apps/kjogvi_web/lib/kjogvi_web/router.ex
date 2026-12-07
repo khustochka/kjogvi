@@ -152,6 +152,7 @@ defmodule KjogviWeb.Router do
       live "/settings/security", Live.My.Settings.Security, :edit
       live "/settings/security/confirm_email/:token", Live.My.Settings.Security, :confirm_email
       live "/settings/preferences", Live.My.Settings.Preferences, :edit
+      live "/settings/linked-accounts", Live.My.Settings.LinkedAccounts, :edit
 
       live "/lifelist", Live.Lifelist.Index, :index
       live "/lifelist/:year_or_location", Live.Lifelist.Index, :index

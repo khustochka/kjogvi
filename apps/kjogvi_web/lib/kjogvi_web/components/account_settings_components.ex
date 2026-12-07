@@ -1,8 +1,8 @@
 defmodule KjogviWeb.AccountSettingsComponents do
   @moduledoc """
   Layout and navigation for the account settings sections
-  (Profile / Security / Preferences), plus read-only account values shown
-  there and on the admin user pages.
+  (Profile / Security / Preferences / Linked accounts), plus read-only account
+  values shown there and on the admin user pages.
   """
   use Phoenix.Component
 
@@ -13,7 +13,8 @@ defmodule KjogviWeb.AccountSettingsComponents do
   @sections [
     {:profile, "Profile", "/my/settings/profile"},
     {:security, "Email and password", "/my/settings/security"},
-    {:preferences, "Preferences", "/my/settings/preferences"}
+    {:preferences, "Preferences", "/my/settings/preferences"},
+    {:linked_accounts, "Linked accounts", "/my/settings/linked-accounts"}
   ]
 
   @doc """
@@ -21,8 +22,8 @@ defmodule KjogviWeb.AccountSettingsComponents do
   on desktop and stacks above the content on small screens, plus the section
   content passed as the default slot.
 
-  Pass `active` as one of `:profile`, `:security`, `:preferences` to highlight
-  the current section.
+  Pass `active` as one of `:profile`, `:security`, `:preferences`,
+  `:linked_accounts` to highlight the current section.
 
   ## Examples
 
@@ -30,7 +31,10 @@ defmodule KjogviWeb.AccountSettingsComponents do
         ...section forms...
       </.account_settings>
   """
-  attr :active, :atom, required: true, values: [:profile, :security, :preferences]
+  attr :active, :atom,
+    required: true,
+    values: [:profile, :security, :preferences, :linked_accounts]
+
   slot :inner_block, required: true
 
   def account_settings(assigns) do

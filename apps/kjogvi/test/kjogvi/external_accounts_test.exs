@@ -64,7 +64,9 @@ defmodule Kjogvi.ExternalAccountsTest do
 
   test "delete_external_account/1" do
     user = user_fixture()
-    {:ok, account} = ExternalAccounts.save_external_account(user, :birdnik, %{})
+
+    {:ok, account} =
+      ExternalAccounts.save_external_account(user, :birdnik, %{"username" => "birder"})
 
     assert {:ok, _} = ExternalAccounts.delete_external_account(account)
     assert ExternalAccounts.get_external_account(user, :birdnik) == nil

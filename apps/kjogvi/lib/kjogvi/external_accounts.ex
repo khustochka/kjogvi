@@ -22,12 +22,23 @@ defmodule Kjogvi.ExternalAccounts do
   end
 
   @doc """
+  The user's saved account on `service`, or a new unsaved one.
+  """
+  def get_or_build_external_account(%User{} = user, service) do
+    get_external_account(user, service) || %ExternalAccount{user_id: user.id, service: service}
+  end
+
+  def change_external_account(%ExternalAccount{} = account, attrs \\ %{}) do
+    ExternalAccount.changeset(account, attrs)
+  end
+
+  @doc """
   Creates or updates the user's account on `service`; see
   `ExternalAccount.changeset/2` for how secrets are merged.
   """
   def save_external_account(%User{} = user, service, attrs) do
-    (get_external_account(user, service) ||
-       %ExternalAccount{user_id: user.id, service: service})
+    user
+    |> get_or_build_external_account(service)
     |> ExternalAccount.changeset(attrs)
     |> Repo.insert_or_update()
   end

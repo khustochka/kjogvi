@@ -49,7 +49,7 @@ defmodule Kjogvi.ExternalAccounts.ExternalAccount do
     account
     |> cast(attrs, [:username])
     |> merge_credentials(attrs)
-    |> validate_required([:service])
+    |> validate_required([:service, :username])
     |> unique_constraint([:user_id, :service])
   end
 
