@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict tHfz8RCYSXH4wZ4VDP9AU7CG7AeltuZRwIilOiIukVJQVFLtqUePxSI2bYeWZp9
+\restrict Z26WrdzS7DA62rbMf0jDp7QPNlcAXdZo5zgOcd7SVhndPJyWwOF2rvlGLktQIt2
 
 -- Dumped from database version 18.3 (Debian 18.3-1.pgdg13+1)
 -- Dumped by pg_dump version 19.0
@@ -902,7 +902,6 @@ ALTER SEQUENCE public.species_taxa_mappings_id_seq OWNED BY public.species_taxa_
 CREATE TABLE public.user_preferences (
     id bigint NOT NULL,
     user_id bigint NOT NULL,
-    ebird jsonb,
     logbook_settings jsonb DEFAULT '[]'::jsonb,
     inserted_at timestamp without time zone NOT NULL,
     updated_at timestamp without time zone NOT NULL
@@ -2114,7 +2113,7 @@ ALTER TABLE ONLY public.users_tokens
 -- PostgreSQL database dump complete
 --
 
-\unrestrict tHfz8RCYSXH4wZ4VDP9AU7CG7AeltuZRwIilOiIukVJQVFLtqUePxSI2bYeWZp9
+\unrestrict Z26WrdzS7DA62rbMf0jDp7QPNlcAXdZo5zgOcd7SVhndPJyWwOF2rvlGLktQIt2
 
 INSERT INTO public."schema_migrations" (version) VALUES (20231216191458);
 INSERT INTO public."schema_migrations" (version) VALUES (20231224012458);
@@ -2173,3 +2172,4 @@ INSERT INTO public."schema_migrations" (version) VALUES (20261202043416);
 INSERT INTO public."schema_migrations" (version) VALUES (20261203213259);
 INSERT INTO public."schema_migrations" (version) VALUES (20261203220242);
 INSERT INTO public."schema_migrations" (version) VALUES (20261204024024);
+INSERT INTO public."schema_migrations" (version) VALUES (20261207041752);

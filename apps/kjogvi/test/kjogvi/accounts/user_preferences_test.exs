@@ -7,18 +7,6 @@ defmodule Kjogvi.Accounts.UserPreferencesTest do
   alias Kjogvi.Accounts.UserPreferences
 
   describe "changeset/2" do
-    test "casts ebird credentials" do
-      changeset =
-        UserPreferences.changeset(%UserPreferences{}, %{
-          "ebird" => %{"username" => "birder", "password" => "secret"}
-        })
-
-      assert changeset.valid?
-      preferences = Ecto.Changeset.apply_changes(changeset)
-      assert preferences.ebird.username == "birder"
-      assert preferences.ebird.password == "secret"
-    end
-
     test "casts logbook_settings" do
       changeset =
         UserPreferences.changeset(%UserPreferences{}, %{
@@ -40,44 +28,6 @@ defmodule Kjogvi.Accounts.UserPreferencesTest do
       assert loc.life == true
       assert loc.year == true
     end
-
-    test "preserves ebird credentials when only logbook_settings are provided" do
-      preferences = %UserPreferences{ebird: %UserPreferences.Ebird{username: "birder"}}
-
-      changeset =
-        UserPreferences.changeset(preferences, %{
-          "logbook_settings" => %{
-            "0" => %{"location_id" => "", "life" => "true", "year" => "true"}
-          }
-        })
-
-      assert changeset.valid?
-      assert Ecto.Changeset.apply_changes(changeset).ebird.username == "birder"
-    end
-  end
-
-  describe "ebird_configured_sync?/1" do
-    test "true with username only" do
-      assert UserPreferences.ebird_configured_sync?(%UserPreferences{
-               ebird: %UserPreferences.Ebird{username: "birder"}
-             })
-
-      refute UserPreferences.ebird_configured_sync?(%UserPreferences{})
-    end
-  end
-
-  describe "ebird_configured_async?/1" do
-    test "requires both username and password" do
-      assert UserPreferences.ebird_configured_async?(%UserPreferences{
-               ebird: %UserPreferences.Ebird{username: "birder", password: "secret"}
-             })
-
-      refute UserPreferences.ebird_configured_async?(%UserPreferences{
-               ebird: %UserPreferences.Ebird{username: "birder"}
-             })
-
-      refute UserPreferences.ebird_configured_async?(%UserPreferences{})
-    end
   end
 
   describe "Accounts.update_user_preferences/2" do
@@ -87,10 +37,14 @@ defmodule Kjogvi.Accounts.UserPreferencesTest do
 
       {:ok, _updated} =
         Accounts.update_user_preferences(user, %{
-          "preferences" => %{"ebird" => %{"username" => "birder"}}
+          "preferences" => %{
+            "logbook_settings" => %{
+              "0" => %{"location_id" => "", "life" => "false", "year" => "true"}
+            }
+          }
         })
 
-      assert %UserPreferences{ebird: %{username: "birder"}} =
+      assert %UserPreferences{logbook_settings: [%{life: false, year: true}]} =
                Repo.get_by(UserPreferences, user_id: user.id)
     end
 
@@ -100,7 +54,11 @@ defmodule Kjogvi.Accounts.UserPreferencesTest do
       {:ok, updated} =
         Accounts.update_user_preferences(user, %{
           "default_book_signature" => "aba/v8",
-          "preferences" => %{"ebird" => %{"username" => "birder"}}
+          "preferences" => %{
+            "logbook_settings" => %{
+              "0" => %{"location_id" => "", "life" => "false", "year" => "true"}
+            }
+          }
         })
 
       assert updated.default_book_signature == "ebird/v2024"
@@ -111,13 +69,16 @@ defmodule Kjogvi.Accounts.UserPreferencesTest do
 
       {:ok, _} =
         Accounts.update_user_preferences(user, %{
-          "preferences" => %{"ebird" => %{"username" => "first"}}
+          "preferences" => %{
+            "logbook_settings" => %{
+              "0" => %{"location_id" => "", "life" => "true", "year" => "false"}
+            }
+          }
         })
 
       {:ok, _} =
         Accounts.update_user_preferences(user, %{
           "preferences" => %{
-            "ebird" => %{"password" => "secret"},
             "logbook_settings" => %{
               "0" => %{"location_id" => "", "life" => "false", "year" => "true"}
             }
@@ -125,8 +86,6 @@ defmodule Kjogvi.Accounts.UserPreferencesTest do
         })
 
       preferences = Repo.get_by(UserPreferences, user_id: user.id)
-      assert preferences.ebird.username == "first"
-      assert preferences.ebird.password == "secret"
       assert [%{location_id: nil, life: false, year: true}] = preferences.logbook_settings
     end
   end
@@ -146,10 +105,15 @@ defmodule Kjogvi.Accounts.UserPreferencesTest do
 
       {:ok, _} =
         Accounts.update_user_preferences(user, %{
-          "preferences" => %{"ebird" => %{"username" => "birder"}}
+          "preferences" => %{
+            "logbook_settings" => %{
+              "0" => %{"location_id" => "", "life" => "false", "year" => "true"}
+            }
+          }
         })
 
-      assert %UserPreferences{ebird: %{username: "birder"}} = Accounts.get_user_preferences(user)
+      assert %UserPreferences{logbook_settings: [%{life: false, year: true}]} =
+               Accounts.get_user_preferences(user)
     end
   end
 end

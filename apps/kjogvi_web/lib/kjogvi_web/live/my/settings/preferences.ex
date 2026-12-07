@@ -36,28 +36,6 @@ defmodule KjogviWeb.Live.My.Settings.Preferences do
         phx-submit="update_settings"
       >
         <div class="mt-8 space-y-8 bg-white">
-          <h3 class="text-xl font-header font-semibold leading-none text-zinc-500 mt-6">
-            eBird settings
-          </h3>
-          <.inputs_for :let={preferences_form} field={@settings_form[:preferences]}>
-            <.inputs_for :let={ebird_form} field={preferences_form[:ebird]}>
-              <CoreComponents.input
-                field={ebird_form[:username]}
-                label="Username"
-                id="ebird_username"
-                value={@preferences.ebird.username}
-              />
-              <div>
-                <.input
-                  field={ebird_form[:password]}
-                  type="password"
-                  label="Password"
-                  id="ebird_password"
-                  value={@preferences.ebird.password}
-                />
-              </div>
-            </.inputs_for>
-          </.inputs_for>
           <h3
             id="logbook-settings"
             class="text-xl font-header font-semibold leading-none text-zinc-500 mt-6 scroll-mt-4"
@@ -147,7 +125,7 @@ defmodule KjogviWeb.Live.My.Settings.Preferences do
 
   def mount(_params, _session, socket) do
     scope = socket.assigns.current_scope
-    # Preload :preferences so `inputs_for @settings_form[:preferences]` can render.
+    # Preload :preferences for `cast_assoc` on the settings form.
     user = Accounts.preload_preferences(scope.current_user)
     preferences = Accounts.get_user_preferences(user)
     settings_changeset = Accounts.User.preferences_changeset(user, %{})
@@ -159,7 +137,6 @@ defmodule KjogviWeb.Live.My.Settings.Preferences do
       socket
       |> assign(:page_title, "Preferences")
       |> assign(:user, user)
-      |> assign(:preferences, preferences)
       |> assign(:default_book, Accounts.default_book(user))
       |> assign(:settings_form, to_form(settings_changeset))
       |> assign(:logbook_location_rows, logbook_location_rows)
@@ -204,7 +181,6 @@ defmodule KjogviWeb.Live.My.Settings.Preferences do
           |> put_flash(:info, "User account updated.")
           |> assign(:current_scope, scope)
           |> assign(:user, user)
-          |> assign(:preferences, preferences)
           |> assign(:settings_form, settings_form)
           |> assign(
             :logbook_location_rows,

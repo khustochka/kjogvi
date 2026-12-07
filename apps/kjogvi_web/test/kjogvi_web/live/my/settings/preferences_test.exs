@@ -62,7 +62,11 @@ defmodule KjogviWeb.Live.My.Settings.PreferencesTest do
       lv
       |> form("#settings_form", %{
         "user" => %{
-          "preferences" => %{"ebird" => %{"username" => "birder"}}
+          "preferences" => %{
+            "logbook_settings" => %{
+              "0" => %{"location_id" => "", "life" => "false", "year" => "true"}
+            }
+          }
         }
       })
       |> render_submit()
