@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict Z26WrdzS7DA62rbMf0jDp7QPNlcAXdZo5zgOcd7SVhndPJyWwOF2rvlGLktQIt2
+\restrict j3e5HNPwMNcfegu8f2YWBQGkXSgWGWDotixa0ph4WQrq0DqoTLNpCB6bjnpPk95
 
 -- Dumped from database version 18.3 (Debian 18.3-1.pgdg13+1)
 -- Dumped by pg_dump version 19.0
@@ -474,6 +474,40 @@ CREATE SEQUENCE public.ebird_user_locations_id_seq
 --
 
 ALTER SEQUENCE public.ebird_user_locations_id_seq OWNED BY public.ebird_user_locations.id;
+
+
+--
+-- Name: external_accounts; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.external_accounts (
+    id bigint NOT NULL,
+    user_id bigint NOT NULL,
+    service character varying(255) NOT NULL,
+    username character varying(255),
+    credentials jsonb DEFAULT '{}'::jsonb NOT NULL,
+    inserted_at timestamp without time zone NOT NULL,
+    updated_at timestamp without time zone NOT NULL
+);
+
+
+--
+-- Name: external_accounts_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.external_accounts_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: external_accounts_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.external_accounts_id_seq OWNED BY public.external_accounts.id;
 
 
 --
@@ -1100,6 +1134,13 @@ ALTER TABLE ONLY public.ebird_user_locations ALTER COLUMN id SET DEFAULT nextval
 
 
 --
+-- Name: external_accounts id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.external_accounts ALTER COLUMN id SET DEFAULT nextval('public.external_accounts_id_seq'::regclass);
+
+
+--
 -- Name: external_checklist_preloads id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -1290,6 +1331,14 @@ ALTER TABLE ONLY public.ebird_locations
 
 ALTER TABLE ONLY public.ebird_user_locations
     ADD CONSTRAINT ebird_user_locations_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: external_accounts external_accounts_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.external_accounts
+    ADD CONSTRAINT external_accounts_pkey PRIMARY KEY (id);
 
 
 --
@@ -1610,6 +1659,13 @@ CREATE UNIQUE INDEX ebird_user_locations_user_id_ebird_loc_id_index ON public.eb
 
 
 --
+-- Name: external_accounts_user_id_service_index; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX external_accounts_user_id_service_index ON public.external_accounts USING btree (user_id, service);
+
+
+--
 -- Name: external_checklist_preloads_user_id_index; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1926,6 +1982,14 @@ ALTER TABLE ONLY public.ebird_user_locations
 
 
 --
+-- Name: external_accounts external_accounts_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.external_accounts
+    ADD CONSTRAINT external_accounts_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
 -- Name: external_checklist_preloads external_checklist_preloads_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2113,7 +2177,7 @@ ALTER TABLE ONLY public.users_tokens
 -- PostgreSQL database dump complete
 --
 
-\unrestrict Z26WrdzS7DA62rbMf0jDp7QPNlcAXdZo5zgOcd7SVhndPJyWwOF2rvlGLktQIt2
+\unrestrict j3e5HNPwMNcfegu8f2YWBQGkXSgWGWDotixa0ph4WQrq0DqoTLNpCB6bjnpPk95
 
 INSERT INTO public."schema_migrations" (version) VALUES (20231216191458);
 INSERT INTO public."schema_migrations" (version) VALUES (20231224012458);
@@ -2173,3 +2237,4 @@ INSERT INTO public."schema_migrations" (version) VALUES (20261203213259);
 INSERT INTO public."schema_migrations" (version) VALUES (20261203220242);
 INSERT INTO public."schema_migrations" (version) VALUES (20261204024024);
 INSERT INTO public."schema_migrations" (version) VALUES (20261207041752);
+INSERT INTO public."schema_migrations" (version) VALUES (20261207042307);
