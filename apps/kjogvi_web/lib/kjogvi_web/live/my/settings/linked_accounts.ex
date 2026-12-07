@@ -2,7 +2,8 @@ defmodule KjogviWeb.Live.My.Settings.LinkedAccounts do
   @moduledoc """
   The user's accounts on third-party services (`Kjogvi.ExternalAccounts`).
   Stored secrets are never sent back to the browser; a blank secret field keeps
-  the saved one.
+  the saved one. The fields hold another service's credentials, not Kjógvi's,
+  so browser autofill and 1Password are kept off them.
   """
 
   use KjogviWeb, :live_view
@@ -36,6 +37,8 @@ defmodule KjogviWeb.Live.My.Settings.LinkedAccounts do
             field={@birdnik_form[:username]}
             type="text"
             label="Username"
+            autocomplete="off"
+            data-1p-ignore
             required
           />
           <.input
@@ -44,7 +47,8 @@ defmodule KjogviWeb.Live.My.Settings.LinkedAccounts do
             type="password"
             label="Password"
             value=""
-            autocomplete="new-password"
+            autocomplete="off"
+            data-1p-ignore
             placeholder={@birdnik_password_saved? && "Encrypted"}
             class="placeholder:italic placeholder:text-zinc-400"
             aria-describedby={@birdnik_password_saved? && "birdnik-password-saved"}

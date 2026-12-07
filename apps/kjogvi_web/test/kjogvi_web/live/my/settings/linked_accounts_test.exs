@@ -18,6 +18,14 @@ defmodule KjogviWeb.Live.My.Settings.LinkedAccountsTest do
       %{conn: login_user(conn, user), user: user}
     end
 
+    test "keeps autofill and 1Password off the fields", %{conn: conn} do
+      {:ok, lv, _html} = live(conn, ~p"/my/settings/linked-accounts")
+
+      for id <- ["birdnik_username", "birdnik_password"] do
+        assert has_element?(lv, "##{id}[autocomplete='off'][data-1p-ignore]")
+      end
+    end
+
     test "saves username and password", %{conn: conn, user: user} do
       {:ok, lv, _html} = live(conn, ~p"/my/settings/linked-accounts")
 
