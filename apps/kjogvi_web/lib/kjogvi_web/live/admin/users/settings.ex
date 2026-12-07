@@ -1,13 +1,18 @@
 defmodule KjogviWeb.Live.Admin.Users.Settings do
   @moduledoc """
   Admin page for the per-user settings (`Kjogvi.Settings.User`) of a single
-  user: the login kill switch and the user's (read-only) default taxonomy.
+  user: the login kill switch, Birdnik access, and the user's (read-only)
+  default taxonomy.
 
-  Like the site settings page, the flag is stored negatively
+  Like the site settings page, the login flag is stored negatively
   (`login_disabled`) but presented positively — the page states whether *login*
   is enabled and labels the button with the action the click performs. Toggling
   goes through `Accounts.disable_user_login/1` / `enable_user_login/1`, so
   disabling also ends the user's active sessions.
+
+  Birdnik (`birdnik_enabled`) is off by default and shown as the user's own
+  flag; the user gets it
+  only if Birdnik is also configured for the site (`Kjogvi.Birdnik.enabled?/1`).
 
   The default taxonomy (`user.default_book_signature`) is shown but not
   editable: it pins which taxonomy the user's observations are recorded
@@ -29,10 +34,25 @@ defmodule KjogviWeb.Live.Admin.Users.Settings do
      |> assign(:page_title, "#{User.display_name(user)} — Settings")
      |> assign(:user, user)
      |> assign(:default_book, Accounts.default_book(user))
-     |> assign_login_state()}
+     |> assign(:birdnik_configured, Kjogvi.Birdnik.configured?())
+     |> assign_login_state()
+     |> assign_birdnik_state()}
   end
 
   @impl true
+  def handle_event("toggle_birdnik", _params, socket) do
+    %{user: user, birdnik_enabled: enabled} = socket.assigns
+    :ok = Kjogvi.Birdnik.set_enabled(user, not enabled)
+
+    {:noreply,
+     socket
+     |> put_flash(
+       :info,
+       "Birdnik #{if enabled, do: "disabled", else: "enabled"} for #{User.display_name(user)}."
+     )
+     |> assign_birdnik_state()}
+  end
+
   def handle_event("toggle_login", _params, socket) do
     user = socket.assigns.user
 
@@ -51,6 +71,14 @@ defmodule KjogviWeb.Live.Admin.Users.Settings do
 
   defp assign_login_state(socket) do
     assign(socket, :login_enabled, not Accounts.login_disabled?(socket.assigns.user))
+  end
+
+  defp assign_birdnik_state(socket) do
+    assign(
+      socket,
+      :birdnik_enabled,
+      Kjogvi.Settings.User.birdnik_enabled?(socket.assigns.user)
+    )
   end
 
   @impl true
@@ -102,6 +130,42 @@ defmodule KjogviWeb.Live.Admin.Users.Settings do
             class="shrink-0"
           >
             {if @login_enabled, do: "Disable login", else: "Enable login"}
+          </.button>
+        </div>
+      </section>
+
+      <section id="birdnik" class="border border-slate-300 rounded-lg p-6">
+        <.h2 class="mb-4!">Birdnik</.h2>
+
+        <p class="text-sm text-slate-700 mb-4">
+          Let this user link a Birdnik account and import external checklists through it.
+        </p>
+        <p
+          :if={not @birdnik_configured}
+          id="birdnik-not-configured"
+          class="text-sm text-rose-700 mb-4"
+        >
+          Birdnik is not configured for this site, so no user gets it.
+        </p>
+
+        <div class="flex items-center justify-between gap-4">
+          <.h3
+            id="birdnik-state"
+            class={[
+              "mb-0!",
+              if(@birdnik_enabled, do: "text-emerald-700!", else: "text-slate-600!")
+            ]}
+          >
+            Birdnik {if @birdnik_enabled, do: "enabled", else: "disabled"}
+          </.h3>
+
+          <.button
+            id="toggle-birdnik"
+            phx-click="toggle_birdnik"
+            variant={if @birdnik_enabled, do: "danger", else: "primary"}
+            class="shrink-0"
+          >
+            {if @birdnik_enabled, do: "Disable Birdnik", else: "Enable Birdnik"}
           </.button>
         </div>
       </section>

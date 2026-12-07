@@ -12,9 +12,18 @@ defmodule KjogviWeb.Live.My.Settings.LinkedAccountsTest do
     assert path == ~p"/account/login"
   end
 
+  test "offers no Birdnik account to a user without Birdnik", %{conn: conn} do
+    {:ok, lv, _html} =
+      conn |> login_user(user_fixture()) |> live(~p"/my/settings/linked-accounts")
+
+    refute has_element?(lv, "#birdnik-account")
+    assert has_element?(lv, "#no-linked-accounts")
+  end
+
   describe "Birdnik account" do
     setup %{conn: conn} do
       user = user_fixture()
+      :ok = Kjogvi.Birdnik.set_enabled(user, true)
       %{conn: login_user(conn, user), user: user}
     end
 

@@ -4,6 +4,9 @@ defmodule KjogviWeb.Live.My.Settings.LinkedAccounts do
   Stored secrets are never sent back to the browser; a blank secret field keeps
   the saved one. The fields hold another service's credentials, not Kjógvi's,
   so browser autofill and 1Password are kept off them.
+
+  The Birdnik account is offered only to users who get Birdnik
+  (`Kjogvi.Birdnik.enabled?/1`).
   """
 
   use KjogviWeb, :live_view
@@ -18,7 +21,11 @@ defmodule KjogviWeb.Live.My.Settings.LinkedAccounts do
     <.account_settings active={:linked_accounts}>
       <.h2>Linked accounts</.h2>
 
-      <section id="birdnik-account" class="mt-8">
+      <p :if={not @birdnik_enabled} id="no-linked-accounts" class="mt-8 text-zinc-600">
+        No linked accounts are available.
+      </p>
+
+      <section :if={@birdnik_enabled} id="birdnik-account" class="mt-8">
         <h3 class="text-xl font-header font-semibold leading-none text-zinc-500">
           Birdnik
         </h3>
@@ -82,12 +89,17 @@ defmodule KjogviWeb.Live.My.Settings.LinkedAccounts do
     socket =
       socket
       |> assign(:page_title, "Linked accounts")
+      |> assign(:birdnik_enabled, Kjogvi.Birdnik.enabled?(user))
       |> assign_birdnik(ExternalAccounts.get_or_build_external_account(user, :birdnik))
 
     {:ok, socket}
   end
 
-  def handle_event("validate_birdnik", %{"birdnik" => params}, socket) do
+  def handle_event(
+        "validate_birdnik",
+        %{"birdnik" => params},
+        %{assigns: %{birdnik_enabled: true}} = socket
+      ) do
     form =
       socket.assigns.birdnik_account
       |> ExternalAccounts.change_external_account(params)
@@ -97,7 +109,11 @@ defmodule KjogviWeb.Live.My.Settings.LinkedAccounts do
     {:noreply, assign(socket, :birdnik_form, form)}
   end
 
-  def handle_event("save_birdnik", %{"birdnik" => params}, socket) do
+  def handle_event(
+        "save_birdnik",
+        %{"birdnik" => params},
+        %{assigns: %{birdnik_enabled: true}} = socket
+      ) do
     user = socket.assigns.current_scope.current_user
 
     case ExternalAccounts.save_external_account(user, :birdnik, params) do
@@ -117,7 +133,7 @@ defmodule KjogviWeb.Live.My.Settings.LinkedAccounts do
     end
   end
 
-  def handle_event("remove_birdnik", _params, socket) do
+  def handle_event("remove_birdnik", _params, %{assigns: %{birdnik_enabled: true}} = socket) do
     user = socket.assigns.current_scope.current_user
     {:ok, _} = ExternalAccounts.delete_external_account(socket.assigns.birdnik_account)
 

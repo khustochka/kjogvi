@@ -372,6 +372,14 @@ defmodule Kjogvi.UsersTest do
       assert user1.public_token != user2.public_token
     end
 
+    test "turns Birdnik on for the first admin only" do
+      {:ok, first} = Accounts.register_admin(valid_user_attributes())
+      {:ok, second} = Accounts.register_admin(valid_user_attributes())
+
+      assert Kjogvi.Birdnik.enabled?(first)
+      refute Kjogvi.Birdnik.enabled?(second)
+    end
+
     test "stamps the site default taxonomy" do
       {:ok, user} = Accounts.register_user(valid_user_attributes())
       assert user.default_book_signature == "demo/v1"

@@ -12,6 +12,7 @@ defmodule KjogviWeb.Live.My.Imports.BirdnikTest do
 
   setup %{conn: conn} do
     admin = Kjogvi.AccountsFixtures.admin_fixture()
+    :ok = Birdnik.set_enabled(admin, true)
 
     {:ok, _} =
       Kjogvi.ExternalAccounts.save_external_account(admin, :birdnik, %{
@@ -43,13 +44,20 @@ defmodule KjogviWeb.Live.My.Imports.BirdnikTest do
     )
   end
 
-  test "is not shown to a non-admin", %{conn: conn} do
-    {:ok, lv, _html} =
-      conn
-      |> login_user(Kjogvi.AccountsFixtures.user_fixture())
-      |> live(~p"/my/imports")
+  test "is not shown to a user without Birdnik", %{conn: conn, admin: admin} do
+    :ok = Birdnik.set_enabled(admin, false)
+    {:ok, lv, _html} = live(conn, ~p"/my/imports")
 
     refute has_element?(lv, "#birdnik-preload")
+  end
+
+  test "is shown to a non-admin with Birdnik", %{conn: conn} do
+    user = Kjogvi.AccountsFixtures.user_fixture()
+    :ok = Birdnik.set_enabled(user, true)
+
+    {:ok, lv, _html} = conn |> login_user(user) |> live(~p"/my/imports")
+
+    assert has_element?(lv, "#birdnik-preload")
   end
 
   test "lists reviewable checklists", %{conn: conn, admin: admin} do

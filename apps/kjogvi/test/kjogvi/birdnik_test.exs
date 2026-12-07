@@ -84,6 +84,19 @@ defmodule Kjogvi.BirdnikTest do
     )
   end
 
+  describe "enabled?/1" do
+    test "is off by default and follows set_enabled/2" do
+      user = Kjogvi.AccountsFixtures.user_fixture()
+      refute Birdnik.enabled?(user)
+
+      :ok = Birdnik.set_enabled(user, true)
+      assert Birdnik.enabled?(user)
+
+      :ok = Birdnik.set_enabled(user, false)
+      refute Birdnik.enabled?(user)
+    end
+  end
+
   describe "apply_preload/2" do
     test "stores pushed checklists and broadcasts" do
       user = Kjogvi.AccountsFixtures.user_fixture()

@@ -32,6 +32,24 @@ defmodule KjogviWeb.Live.Admin.Users.SettingsTest do
       assert has_element?(lv, "#toggle-login", "Disable login")
     end
 
+    test "toggles Birdnik, disabled by default", %{conn: conn} do
+      user = user_fixture()
+
+      {:ok, lv, _html} = live(conn, ~p"/admin/users/#{user.id}/settings")
+
+      assert has_element?(lv, "#birdnik-state", "Birdnik disabled")
+      refute has_element?(lv, "#birdnik-not-configured")
+
+      lv |> element("#toggle-birdnik") |> render_click()
+
+      assert has_element?(lv, "#birdnik-state", "Birdnik enabled")
+      assert Kjogvi.Birdnik.enabled?(user)
+
+      lv |> element("#toggle-birdnik", "Disable Birdnik") |> render_click()
+
+      refute Kjogvi.Birdnik.enabled?(user)
+    end
+
     test "reflects an already-disabled user", %{conn: conn} do
       user = user_fixture()
       Accounts.disable_user_login(user)

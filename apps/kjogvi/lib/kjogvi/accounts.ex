@@ -226,13 +226,19 @@ defmodule Kjogvi.Accounts do
   @doc """
   Register an admin user.
 
-  If no main user exists yet (e.g. the first admin created during initial
-  setup), the new admin is marked as the main user.
+  The first admin (the main one, created during initial setup) gets Birdnik
+  turned on.
   """
   def register_admin(attrs) do
-    %User{}
-    |> User.admin_changeset(put_suggested_nickname(attrs))
-    |> Repo.insert()
+    Repo.transact(fn ->
+      first? = not Repo.exists?(admins())
+
+      with {:ok, user} <-
+             %User{} |> User.admin_changeset(put_suggested_nickname(attrs)) |> Repo.insert() do
+        if first?, do: {:ok, _} = Kjogvi.Settings.User.put(user, :birdnik_enabled, true)
+        {:ok, user}
+      end
+    end)
   end
 
   @doc """

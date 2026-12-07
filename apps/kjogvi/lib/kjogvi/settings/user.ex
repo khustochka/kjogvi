@@ -24,9 +24,13 @@ defmodule Kjogvi.Settings.User do
   # invalidate locally); bounds how long a stale value can live.
   @cache_ttl :timer.minutes(5)
 
-  # Flags are stored negatively (`<feature>_disabled`); the `:doc` is the
-  # positive feature name the admin UI speaks in.
-  @schema NimbleOptions.new!(login_disabled: [type: :boolean, default: false, doc: "Login"])
+  # Kill switches are stored negatively (`<feature>_disabled`, default false),
+  # opt-in features positively (`<feature>_enabled`, default false); the `:doc`
+  # is the positive feature name the admin UI speaks in.
+  @schema NimbleOptions.new!(
+            login_disabled: [type: :boolean, default: false, doc: "Login"],
+            birdnik_enabled: [type: :boolean, default: false, doc: "Birdnik"]
+          )
 
   @doc """
   The known per-user setting keys.
@@ -62,6 +66,13 @@ defmodule Kjogvi.Settings.User do
   """
   def login_disabled?(user) do
     fetch(user, :login_disabled)
+  end
+
+  @doc """
+  Whether an administrator has turned Birdnik on for the user.
+  """
+  def birdnik_enabled?(user) do
+    fetch(user, :birdnik_enabled)
   end
 
   @doc """

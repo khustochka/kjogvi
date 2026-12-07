@@ -24,7 +24,7 @@ defmodule KjogviWeb.Live.My.Imports.Birdnik do
   @doc """
   Whether the user gets the component; its event hook is attached only then.
   """
-  def available?(user), do: Kjogvi.Accounts.admin?(user) and Birdnik.configured?()
+  def available?(user), do: Birdnik.enabled?(user)
 
   def on_mount(:attach, _params, _session, %{assigns: assigns} = socket) do
     {:cont,

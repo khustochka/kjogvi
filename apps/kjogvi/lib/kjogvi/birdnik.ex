@@ -48,6 +48,20 @@ defmodule Kjogvi.Birdnik do
   def configured?, do: present?(config(:url))
 
   @doc """
+  Whether the user gets Birdnik: it is configured for the site and an
+  administrator has turned it on for the user (`Kjogvi.Settings.User`).
+  """
+  def enabled?(user), do: configured?() and Kjogvi.Settings.User.birdnik_enabled?(user)
+
+  @doc """
+  Turns Birdnik on or off for the user.
+  """
+  def set_enabled(user, enabled) when is_boolean(enabled) do
+    {:ok, _} = Kjogvi.Settings.User.put(user, :birdnik_enabled, enabled)
+    :ok
+  end
+
+  @doc """
   The token Birdnik sends on callbacks; nil when unset.
   """
   def callback_token, do: blank_to_nil(config(:callback_token))
