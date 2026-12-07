@@ -22,6 +22,16 @@ defmodule Kjogvi.BirdnikTest do
     )
   end
 
+  defp link_birdnik(user) do
+    {:ok, _} =
+      Kjogvi.ExternalAccounts.save_external_account(user, :birdnik, %{
+        "username" => "birder",
+        "credentials" => %{"password" => "secret"}
+      })
+
+    user
+  end
+
   defp external_checklist(user, attrs \\ %{}) do
     Repo.insert!(
       struct(
@@ -287,7 +297,7 @@ defmodule Kjogvi.BirdnikTest do
 
   describe "request_import/2" do
     test "requests checklists with a location and marks them requested" do
-      user = Kjogvi.AccountsFixtures.user_fixture()
+      user = link_birdnik(Kjogvi.AccountsFixtures.user_fixture())
       location = insert(:location)
       with_location = external_checklist(user, %{location_id: location.id})
       external_checklist(user)
@@ -298,6 +308,7 @@ defmodule Kjogvi.BirdnikTest do
         {:ok, body, conn} = Plug.Conn.read_body(conn)
 
         assert Jason.decode!(body) == %{
+                 "credentials" => %{"username" => "birder", "password" => "secret"},
                  "external_ids" => [with_location.external_id],
                  "callback_url" => "http://cb"
                }
@@ -310,13 +321,23 @@ defmodule Kjogvi.BirdnikTest do
     end
 
     test "marks checklists failed when Birdnik rejects the request" do
-      user = Kjogvi.AccountsFixtures.user_fixture()
+      user = link_birdnik(Kjogvi.AccountsFixtures.user_fixture())
       checklist = external_checklist(user, %{location_id: insert(:location).id})
 
       Req.Test.stub(Birdnik.Client, &Plug.Conn.send_resp(&1, 401, ""))
 
       assert {:error, "Birdnik responded with 401."} = Birdnik.request_import(user, "http://cb")
       assert %{status: :failed, error: "Birdnik responded with 401."} = Repo.reload!(checklist)
+    end
+
+    test "fails without a linked Birdnik account, leaving checklists pending" do
+      user = Kjogvi.AccountsFixtures.user_fixture()
+      checklist = external_checklist(user, %{location_id: insert(:location).id})
+
+      assert {:error, "No Birdnik account linked." <> _} =
+               Birdnik.request_import(user, "http://cb")
+
+      assert Repo.reload!(checklist).status == :pending
     end
 
     test "does nothing without checklists to import" do
@@ -328,13 +349,34 @@ defmodule Kjogvi.BirdnikTest do
   end
 
   describe "request_preload/2" do
-    test "posts the callback URL" do
+    test "posts the credentials and callback URL" do
       Req.Test.stub(Birdnik.Client, fn conn ->
         assert conn.request_path == "/preloads"
+        {:ok, body, conn} = Plug.Conn.read_body(conn)
+
+        assert Jason.decode!(body) == %{
+                 "credentials" => %{"username" => "birder", "password" => "secret"},
+                 "callback_url" => "http://cb"
+               }
+
         Plug.Conn.send_resp(conn, 202, "")
       end)
 
-      assert :ok = Birdnik.request_preload(Kjogvi.AccountsFixtures.user_fixture(), "http://cb")
+      user = link_birdnik(Kjogvi.AccountsFixtures.user_fixture())
+      assert :ok = Birdnik.request_preload(user, "http://cb")
+    end
+
+    test "fails without a linked Birdnik account" do
+      user = Kjogvi.AccountsFixtures.user_fixture()
+
+      assert {:error, "No Birdnik account linked." <> _} =
+               Birdnik.request_preload(user, "http://cb")
+
+      {:ok, _} =
+        Kjogvi.ExternalAccounts.save_external_account(user, :birdnik, %{"username" => "birder"})
+
+      assert {:error, "No Birdnik account linked." <> _} =
+               Birdnik.request_preload(user, "http://cb")
     end
   end
 

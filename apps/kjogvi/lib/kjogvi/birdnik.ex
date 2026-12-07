@@ -16,6 +16,9 @@ defmodule Kjogvi.Birdnik do
       The picked location is remembered for the checklist's eBird location
       (`Kjogvi.Ebird.UserLocation`), unless that is mapped already.
 
+  Requests carry the user's Birdnik account (`Kjogvi.ExternalAccounts`) as
+  credentials; without one they fail before reaching Birdnik.
+
   Changes are broadcast on the user's topic (`subscribe/1`) as
   `{:birdnik, :preloaded, count}`, `{:birdnik, :preload_failed, message}` and
   `{:birdnik, :checklist_updated, external_checklist}`.
@@ -31,6 +34,8 @@ defmodule Kjogvi.Birdnik do
   alias Kjogvi.Birdnik.ExternalChecklist.Query
   alias Kjogvi.Birdnik.ExternalChecklistPreload
   alias Kjogvi.Ebird.UserLocation
+  alias Kjogvi.ExternalAccounts
+  alias Kjogvi.ExternalAccounts.ExternalAccount
   alias Kjogvi.Repo
   alias Kjogvi.Util.PubSubTopic
 
@@ -38,6 +43,7 @@ defmodule Kjogvi.Birdnik do
   @fetch_error "Birdnik could not fetch the checklist from eBird."
   @unreadable_error "Birdnik sent a checklist in an unexpected format."
   @unreadable_preload_error "Birdnik sent checklists in an unexpected format."
+  @no_account_error "No Birdnik account linked. Add one in Settings, under Linked accounts."
 
   def configured?, do: present?(config(:url))
 
@@ -87,8 +93,20 @@ defmodule Kjogvi.Birdnik do
     end
   end
 
-  def request_preload(_user, callback_url) do
-    Client.request_preload(callback_url)
+  def request_preload(user, callback_url) do
+    with {:ok, credentials} <- credentials(user) do
+      Client.request_preload(credentials, callback_url)
+    end
+  end
+
+  defp credentials(user) do
+    with %ExternalAccount{username: username} = account <-
+           ExternalAccounts.get_external_account(user, :birdnik),
+         password when is_binary(password) <- ExternalAccount.secret(account, :password) do
+      {:ok, %{username: username, password: password}}
+    else
+      _ -> {:error, @no_account_error}
+    end
   end
 
   @doc """
@@ -253,7 +271,8 @@ defmodule Kjogvi.Birdnik do
   @doc """
   Asks Birdnik to fetch the reviewable checklists that have a location picked.
   They are marked `requested` first, as Birdnik may push results before it
-  responds; if the request fails they are marked `failed`.
+  responds; if the request fails they are marked `failed`. Without a linked
+  Birdnik account they are left as they are.
   """
   def request_import(user, callback_url) do
     checklists =
@@ -263,25 +282,30 @@ defmodule Kjogvi.Birdnik do
       |> Query.with_location()
       |> Repo.all()
 
-    ids = Enum.map(checklists, & &1.id)
-
-    if ids == [] do
-      {:ok, []}
+    with [_ | _] <- checklists,
+         {:ok, credentials} <- credentials(user) do
+      fetch(credentials, checklists, callback_url)
     else
-      set_status(Query.by_ids(Query.base(), ids), :requested, nil)
+      [] -> {:ok, []}
+      error -> error
+    end
+  end
 
-      case Client.request_fetch(Enum.map(checklists, & &1.external_id), callback_url) do
-        :ok ->
-          {:ok, checklists}
+  defp fetch(credentials, checklists, callback_url) do
+    ids = Enum.map(checklists, & &1.id)
+    set_status(Query.by_ids(Query.base(), ids), :requested, nil)
 
-        {:error, message} ->
-          Query.base()
-          |> Query.by_ids(ids)
-          |> Query.with_status(:requested)
-          |> set_status(:failed, message)
+    case Client.request_fetch(credentials, Enum.map(checklists, & &1.external_id), callback_url) do
+      :ok ->
+        {:ok, checklists}
 
-          {:error, message}
-      end
+      {:error, message} ->
+        Query.base()
+        |> Query.by_ids(ids)
+        |> Query.with_status(:requested)
+        |> set_status(:failed, message)
+
+        {:error, message}
     end
   end
 

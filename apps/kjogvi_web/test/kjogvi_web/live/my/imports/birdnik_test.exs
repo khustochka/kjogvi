@@ -12,6 +12,13 @@ defmodule KjogviWeb.Live.My.Imports.BirdnikTest do
 
   setup %{conn: conn} do
     admin = Kjogvi.AccountsFixtures.admin_fixture()
+
+    {:ok, _} =
+      Kjogvi.ExternalAccounts.save_external_account(admin, :birdnik, %{
+        "username" => "birder",
+        "credentials" => %{"password" => "secret"}
+      })
+
     %{conn: login_user(conn, admin), admin: admin}
   end
 

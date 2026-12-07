@@ -3,16 +3,23 @@ defmodule Kjogvi.Birdnik.Client do
   HTTP client for Birdnik. Birdnik acknowledges each request with `202` and
   pushes the result to the given callback URL later.
 
+  Every request carries the `credentials` (`%{username:, password:}`)
+  of the user it is for; Birdnik stores none.
+
   Configured under `config :kjogvi, Kjogvi.Birdnik` (`:url`, `:token`, and
   `:req_options` for tests).
   """
 
-  def request_preload(callback_url) do
-    post("/preloads", %{callback_url: callback_url})
+  def request_preload(credentials, callback_url) do
+    post("/preloads", %{credentials: credentials, callback_url: callback_url})
   end
 
-  def request_fetch(external_ids, callback_url) do
-    post("/fetches", %{external_ids: external_ids, callback_url: callback_url})
+  def request_fetch(credentials, external_ids, callback_url) do
+    post("/fetches", %{
+      credentials: credentials,
+      external_ids: external_ids,
+      callback_url: callback_url
+    })
   end
 
   defp post(path, body) do
