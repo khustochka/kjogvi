@@ -7,6 +7,7 @@ services:
     environment:
       SECRET_KEY_BASE: M0wBY/H0jPgHjM2ml/wTYn/HKsIopIlsvQvP3MJTXNSptX20f3BcFyjH5MtsFRJW
       DATABASE_URL: postgres://kjogvi:kjogvi@database-demo/kjogvi_prod
+      CLOAK_KEY: B8QCTmtJgO10EORV2xZ3vjJ3hwFUdRFl/GQymM1g9zc=
       PHX_PORT: 5040
       AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID}
       AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY}

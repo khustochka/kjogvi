@@ -9,12 +9,6 @@ defmodule Kjogvi.ExternalAccounts do
   alias Kjogvi.ExternalAccounts.ExternalAccount.Query
   alias Kjogvi.Repo
 
-  def list_external_accounts(%User{} = user) do
-    Query.by_user(user)
-    |> Query.order_by_service()
-    |> Repo.all()
-  end
-
   def get_external_account(%User{} = user, service) do
     Query.by_user(user)
     |> Query.by_service(service)

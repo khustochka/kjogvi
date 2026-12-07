@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict j3e5HNPwMNcfegu8f2YWBQGkXSgWGWDotixa0ph4WQrq0DqoTLNpCB6bjnpPk95
+\restrict Cs6lZhg9P6RWwJLEX1dFuZe8a5mJOWDyZbJHkKfLNrZQjo4MI4708EeYuA9W7f6
 
 -- Dumped from database version 18.3 (Debian 18.3-1.pgdg13+1)
 -- Dumped by pg_dump version 19.0
@@ -485,7 +485,7 @@ CREATE TABLE public.external_accounts (
     user_id bigint NOT NULL,
     service character varying(255) NOT NULL,
     username character varying(255),
-    credentials jsonb DEFAULT '{}'::jsonb NOT NULL,
+    credentials bytea NOT NULL,
     inserted_at timestamp without time zone NOT NULL,
     updated_at timestamp without time zone NOT NULL
 );
@@ -2177,7 +2177,7 @@ ALTER TABLE ONLY public.users_tokens
 -- PostgreSQL database dump complete
 --
 
-\unrestrict j3e5HNPwMNcfegu8f2YWBQGkXSgWGWDotixa0ph4WQrq0DqoTLNpCB6bjnpPk95
+\unrestrict Cs6lZhg9P6RWwJLEX1dFuZe8a5mJOWDyZbJHkKfLNrZQjo4MI4708EeYuA9W7f6
 
 INSERT INTO public."schema_migrations" (version) VALUES (20231216191458);
 INSERT INTO public."schema_migrations" (version) VALUES (20231224012458);

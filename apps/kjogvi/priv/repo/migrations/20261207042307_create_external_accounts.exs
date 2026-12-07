@@ -6,7 +6,7 @@ defmodule Kjogvi.Repo.Migrations.CreateExternalAccounts do
       add :user_id, references(:users, on_delete: :delete_all), null: false
       add :service, :string, null: false
       add :username, :string
-      add :credentials, :map, null: false, default: %{}
+      add :credentials, :binary, null: false
 
       timestamps(type: :utc_datetime_usec)
     end

@@ -33,6 +33,19 @@ config :kjogvi_web, KjogviWeb.Endpoint,
     tailwind: {Tailwind, :install_and_run, [:kjogvi_web, ~w(--watch)]}
   ]
 
+# Set CLOAK_KEY to the prod key to read encrypted columns of a prod DB dump.
+config :kjogvi, Kjogvi.Vault,
+  ciphers: [
+    default:
+      {Cloak.Ciphers.AES.GCM,
+       tag: "AES.GCM.V1",
+       key:
+         Base.decode64!(
+           System.get_env("CLOAK_KEY") || "wBtEINbuZy0QmRqDm1oGQ/El9wG+wnqpk8sOzYIWawo="
+         ),
+       iv_length: 12}
+  ]
+
 # ## SSL Support
 #
 # In order to use HTTPS in development, a self-signed

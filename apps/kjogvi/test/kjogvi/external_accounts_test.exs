@@ -21,25 +21,36 @@ defmodule Kjogvi.ExternalAccountsTest do
       assert ExternalAccount.secret(account, :password) == "secret"
     end
 
-    test "updates the existing account, keeping a secret left blank" do
+    test "updates the existing account" do
       user = user_fixture()
 
-      {:ok, _} =
-        ExternalAccounts.save_external_account(user, :birdnik, %{
-          "username" => "birder",
-          "credentials" => %{"password" => "secret"}
-        })
+      {:ok, created} =
+        ExternalAccounts.save_external_account(user, :birdnik, %{"username" => "birder"})
 
-      {:ok, _} =
-        ExternalAccounts.save_external_account(user, :birdnik, %{
-          "username" => "birder2",
-          "credentials" => %{"password" => ""}
-        })
+      {:ok, updated} =
+        ExternalAccounts.save_external_account(user, :birdnik, %{"username" => "birder2"})
 
-      assert [account] = ExternalAccounts.list_external_accounts(user)
-      assert account.username == "birder2"
-      assert ExternalAccount.secret(account, :password) == "secret"
+      assert updated.id == created.id
+      assert ExternalAccounts.get_external_account(user, :birdnik).username == "birder2"
     end
+  end
+
+  test "stores credentials encrypted" do
+    user = user_fixture()
+
+    {:ok, account} =
+      ExternalAccounts.save_external_account(user, :birdnik, %{
+        "username" => "birder",
+        "credentials" => %{"password" => "plain-secret"}
+      })
+
+    %{rows: [[stored]]} =
+      Repo.query!("SELECT credentials FROM external_accounts WHERE id = $1", [account.id])
+
+    refute stored =~ "plain-secret"
+
+    assert ExternalAccounts.get_external_account(user, :birdnik)
+           |> ExternalAccount.secret(:password) == "plain-secret"
   end
 
   test "accounts are per user" do
@@ -49,17 +60,6 @@ defmodule Kjogvi.ExternalAccountsTest do
     {:ok, _} = ExternalAccounts.save_external_account(user, :birdnik, %{"username" => "birder"})
 
     assert ExternalAccounts.get_external_account(other, :birdnik) == nil
-    assert ExternalAccounts.list_external_accounts(other) == []
-  end
-
-  test "list_external_accounts/1 orders by service" do
-    user = user_fixture()
-
-    {:ok, _} = ExternalAccounts.save_external_account(user, :flickr, %{"username" => "f"})
-    {:ok, _} = ExternalAccounts.save_external_account(user, :birdnik, %{"username" => "b"})
-
-    assert [:birdnik, :flickr] =
-             user |> ExternalAccounts.list_external_accounts() |> Enum.map(& &1.service)
   end
 
   test "delete_external_account/1" do

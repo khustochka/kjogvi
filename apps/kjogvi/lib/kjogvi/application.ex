@@ -10,6 +10,7 @@ defmodule Kjogvi.Application do
     Kjogvi.Telemetry.setup()
 
     children = [
+      Kjogvi.Vault,
       Kjogvi.Repo,
       Kjogvi.Cache,
       {DNSCluster, query: Application.get_env(:kjogvi, :dns_cluster_query) || :ignore},

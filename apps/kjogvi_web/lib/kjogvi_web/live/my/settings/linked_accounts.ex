@@ -45,6 +45,8 @@ defmodule KjogviWeb.Live.My.Settings.LinkedAccounts do
             label="Password"
             value=""
             autocomplete="new-password"
+            placeholder={@birdnik_password_saved? && "Encrypted"}
+            class="placeholder:italic placeholder:text-zinc-400"
             aria-describedby={@birdnik_password_saved? && "birdnik-password-saved"}
           />
           <p :if={@birdnik_password_saved?} id="birdnik-password-saved" class="text-sm text-zinc-500">

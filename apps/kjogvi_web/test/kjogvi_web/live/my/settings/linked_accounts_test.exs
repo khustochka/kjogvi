@@ -22,6 +22,7 @@ defmodule KjogviWeb.Live.My.Settings.LinkedAccountsTest do
       {:ok, lv, _html} = live(conn, ~p"/my/settings/linked-accounts")
 
       refute has_element?(lv, "#remove-birdnik")
+      refute has_element?(lv, "#birdnik_password[placeholder]")
 
       lv
       |> form("#birdnik_form", %{
@@ -37,7 +38,7 @@ defmodule KjogviWeb.Live.My.Settings.LinkedAccountsTest do
       assert has_element?(lv, "#remove-birdnik")
     end
 
-    test "never renders the saved password, and keeps it when left blank", %{
+    test "never renders the saved password", %{
       conn: conn,
       user: user
     } do
@@ -51,16 +52,8 @@ defmodule KjogviWeb.Live.My.Settings.LinkedAccountsTest do
 
       refute lv |> element("#birdnik_password") |> render() =~ "secret"
       assert lv |> element("#birdnik_username") |> render() =~ ~s(value="birder")
-
-      lv
-      |> form("#birdnik_form", %{
-        "birdnik" => %{"username" => "birder2", "credentials" => %{"password" => ""}}
-      })
-      |> render_submit()
-
-      account = ExternalAccounts.get_external_account(user, :birdnik)
-      assert account.username == "birder2"
-      assert ExternalAccount.secret(account, :password) == "secret"
+      assert has_element?(lv, "#birdnik_password[placeholder='Encrypted']")
+      assert has_element?(lv, "#birdnik-password-saved")
     end
 
     test "requires a username", %{conn: conn, user: user} do

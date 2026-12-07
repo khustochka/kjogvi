@@ -4,7 +4,7 @@ defmodule Kjogvi.ExternalAccounts.ExternalAccount do
 
   `username` is the user's plain identifier on the service (a username or a
   user id). `credentials` holds only the service's secrets, keyed by the names
-  listed in `services/0`; it is meant to be stored encrypted.
+  in `@services`, and is stored encrypted (`Kjogvi.Encrypted.Map`).
   """
 
   use Kjogvi.Schema
@@ -22,18 +22,16 @@ defmodule Kjogvi.ExternalAccounts.ExternalAccount do
   schema "external_accounts" do
     field :service, Ecto.Enum, values: Map.keys(@services)
     field :username, :string
-    field :credentials, :map, default: %{}, redact: true
+    # Validating the default would encrypt it at compile time, before the vault runs.
+    field :credentials, Kjogvi.Encrypted.Map,
+      default: %{},
+      redact: true,
+      skip_default_validation: true
 
     belongs_to :user, Kjogvi.Accounts.User
 
     timestamps()
   end
-
-  def services, do: @services
-
-  def service_name(%__MODULE__{service: service}), do: Map.fetch!(@services, service).name
-
-  def secret_fields(%__MODULE__{service: service}), do: Map.fetch!(@services, service).secrets
 
   def secret(%__MODULE__{credentials: credentials}, field) when is_atom(field) do
     Map.get(credentials, Atom.to_string(field))
@@ -54,12 +52,10 @@ defmodule Kjogvi.ExternalAccounts.ExternalAccount do
   end
 
   defp merge_credentials(changeset, attrs) do
-    incoming = Map.get(attrs, "credentials") || Map.get(attrs, :credentials) || %{}
-    allowed = changeset.data |> secret_fields() |> Enum.map(&Atom.to_string/1)
+    allowed = Enum.map(@services[changeset.data.service].secrets, &Atom.to_string/1)
 
     secrets =
-      for {field, value} <- incoming,
-          field = to_string(field),
+      for {field, value} <- Map.get(attrs, "credentials", %{}),
           field in allowed,
           Presence.present?(value),
           into: %{},

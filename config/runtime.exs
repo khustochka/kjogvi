@@ -77,6 +77,20 @@ if config_env() == :prod do
       You can generate one by calling: mix phx.gen.secret
       """
 
+  # Key for encrypted columns (Kjogvi.Vault). Losing it makes them unreadable.
+  cloak_key =
+    System.get_env("CLOAK_KEY") ||
+      raise """
+      environment variable CLOAK_KEY is missing.
+      You can generate one by calling: openssl rand -base64 32
+      """
+
+  config :kjogvi, Kjogvi.Vault,
+    ciphers: [
+      default:
+        {Cloak.Ciphers.AES.GCM, tag: "AES.GCM.V1", key: Base.decode64!(cloak_key), iv_length: 12}
+    ]
+
   host = System.get_env("PHX_HOST") || "localhost"
   scheme = System.get_env("PHX_SCHEME") || "http"
   # Port in the URL can be different from the one the server runs on

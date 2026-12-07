@@ -15,8 +15,4 @@ defmodule Kjogvi.ExternalAccounts.ExternalAccount.Query do
   def by_service(query \\ ExternalAccount, service) when is_atom(service) do
     where(query, [a], a.service == ^service)
   end
-
-  def order_by_service(query \\ ExternalAccount) do
-    order_by(query, [a], asc: a.service)
-  end
 end

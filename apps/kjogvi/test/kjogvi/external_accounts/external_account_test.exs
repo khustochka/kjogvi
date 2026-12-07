@@ -41,15 +41,4 @@ defmodule Kjogvi.ExternalAccounts.ExternalAccountTest do
       assert Ecto.Changeset.apply_changes(changeset).credentials == %{"password" => "new"}
     end
   end
-
-  test "secret/2 reads a secret by name" do
-    account = %ExternalAccount{service: :birdnik, credentials: %{"password" => "secret"}}
-
-    assert ExternalAccount.secret(account, :password) == "secret"
-    assert ExternalAccount.secret(%ExternalAccount{service: :birdnik}, :password) == nil
-  end
-
-  test "service_name/1" do
-    assert ExternalAccount.service_name(%ExternalAccount{service: :flickr}) == "Flickr"
-  end
 end

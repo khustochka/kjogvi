@@ -41,6 +41,15 @@ config :kjogvi_web, KjogviWeb.Endpoint,
       "jLXo2VmGjoSu38kAI1A5a2G3KlSBPPqphTpCju+fXZmRX7qzcOT+ilFHuab6rsOy",
   server: false
 
+config :kjogvi, Kjogvi.Vault,
+  ciphers: [
+    default:
+      {Cloak.Ciphers.AES.GCM,
+       tag: "AES.GCM.V1",
+       key: Base.decode64!("R8TZ7yMAXbLjQRiXsfOyv4yGYeyT0Ntd+5wCoxIiI9g="),
+       iv_length: 12}
+  ]
+
 # Print only warnings and errors during test (set DEBUG env var to print debug messages)
 config :logger, level: if(System.get_env("DEBUG"), do: :debug, else: :warning)
 
