@@ -3,12 +3,15 @@
 # via the `op` CLI. Falls back to printing the password when `op` is not
 # installed (or fails).
 #
-#   bin/create_admin [EMAIL] [--vault VAULT] [--url URL]
+#   bin/create_admin [EMAIL] [--vault VAULT] [--url URL] [--birdnik]
+#
+# --birdnik turns Birdnik on for the new admin.
 set -eu
 
 cd "$(dirname "$0")/.."
 
 email=""
+birdnik=""
 vault=""
 url="http://localhost:4000/account/login"
 while [ $# -gt 0 ]; do
@@ -20,6 +23,10 @@ while [ $# -gt 0 ]; do
     --url)
       url="${2:?--url needs a value}"
       shift 2
+      ;;
+    --birdnik)
+      birdnik="--birdnik"
+      shift
       ;;
     *)
       email="$1"
@@ -33,7 +40,7 @@ if [ -z "$email" ]; then
   read -r email
 fi
 
-output=$(mix kjogvi.create_admin "$email")
+output=$(mix kjogvi.create_admin "$email" $birdnik)
 password=$(printf '%s\n' "$output" | sed -n 's/^Password: //p')
 if [ -z "$password" ]; then
   echo "Could not extract the password from the mix task output:" >&2

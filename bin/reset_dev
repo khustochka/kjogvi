@@ -1,7 +1,7 @@
 #!/bin/sh
 # Full dev reset: remembers the current admin's email, drops and recreates the
 # database, recreates that admin with a fresh password (saved to 1Password via
-# bin/create_admin), then runs the bootstrap import (taxonomy + locations).
+# bin/create_admin) and Birdnik turned on, then runs the bootstrap import (taxonomy + locations).
 #
 #   bin/reset_dev [EMAIL] [--vault VAULT] [--url URL]
 #
@@ -53,7 +53,7 @@ echo "Resetting the database..."
 
 echo "Creating admin user..."
 # shellcheck disable=SC2086
-bin/create_admin "$email" $passthrough
+bin/create_admin "$email" --birdnik $passthrough
 
 echo "Running bootstrap import (taxonomy + locations)..."
 # Runs the bootstrap steps directly (not via the Oban Bootstrap job): import the

@@ -17,6 +17,13 @@ defmodule Mix.Tasks.Kjogvi.CreateAdminTest do
     user = Accounts.get_user_by_email_and_password("admin@example.com", password)
     assert user.email == "admin@example.com"
     assert Accounts.admin?(user)
+    refute Kjogvi.Birdnik.enabled?(user)
+  end
+
+  test "turns Birdnik on with --birdnik" do
+    Mix.Tasks.Kjogvi.CreateAdmin.run(["admin@example.com", "--birdnik"])
+
+    assert Kjogvi.Birdnik.enabled?(Accounts.get_user_by_email("admin@example.com"))
   end
 
   test "raises with changeset errors for an invalid email" do

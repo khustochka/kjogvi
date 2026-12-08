@@ -225,20 +225,11 @@ defmodule Kjogvi.Accounts do
 
   @doc """
   Register an admin user.
-
-  The first admin (the main one, created during initial setup) gets Birdnik
-  turned on.
   """
   def register_admin(attrs) do
-    Repo.transact(fn ->
-      first? = not Repo.exists?(admins())
-
-      with {:ok, user} <-
-             %User{} |> User.admin_changeset(put_suggested_nickname(attrs)) |> Repo.insert() do
-        if first?, do: {:ok, _} = Kjogvi.Settings.User.put(user, :birdnik_enabled, true)
-        {:ok, user}
-      end
-    end)
+    %User{}
+    |> User.admin_changeset(put_suggested_nickname(attrs))
+    |> Repo.insert()
   end
 
   @doc """
