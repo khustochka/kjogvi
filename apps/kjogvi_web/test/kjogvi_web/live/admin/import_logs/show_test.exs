@@ -50,6 +50,64 @@ defmodule KjogviWeb.Live.Admin.ImportLogs.ShowTest do
       assert has_element?(lv, "#import-error-#{error.id}", "Mallard")
     end
 
+    test "lists checklist fields once and observations in a table", %{conn: conn} do
+      {:ok, log} = Imports.enqueue_ebird_import(user_fixture(), "a.zip")
+      checklist = %{"Submission ID" => "S1", "Date" => "2013-12-24", "County" => ""}
+
+      :ok =
+        Imports.record_errors(log.id, [
+          %{
+            category: :unresolved_taxa,
+            submission_id: "S1",
+            rows: [
+              Map.merge(checklist, %{
+                "Common Name" => "Eurasian Wren",
+                "Scientific Name" => "Troglodytes troglodytes"
+              }),
+              Map.merge(checklist, %{
+                "Common Name" => "Reed Bunting",
+                "Scientific Name" => "Emberiza schoeniclus"
+              })
+            ]
+          }
+        ])
+
+      [error] = Imports.list_import_errors(log.id)
+      fields = "#import-error-#{error.id}-fields"
+      rows = "#import-error-#{error.id}-rows"
+
+      {:ok, lv, _html} = live(conn, ~p"/admin/import_logs/#{log}")
+
+      assert has_element?(lv, fields, "2013-12-24")
+      refute has_element?(lv, fields, "County")
+      refute has_element?(lv, fields, "Submission ID")
+      assert has_element?(lv, "#{rows} th", "Common Name")
+      assert has_element?(lv, "#{rows} td", "Troglodytes troglodytes")
+      assert has_element?(lv, "#{rows} th[data-problem]", "Scientific Name")
+      refute has_element?(lv, "#{rows} th[data-problem]", "Common Name")
+    end
+
+    test "marks the location fields of an unmapped checklist", %{conn: conn} do
+      {:ok, log} = Imports.enqueue_ebird_import(user_fixture(), "a.zip")
+
+      :ok =
+        Imports.record_errors(log.id, [
+          %{
+            category: :unmapped,
+            submission_id: "S1",
+            rows: [%{"Location ID" => "L1", "Date" => "2013-12-24", "Common Name" => "Mallard"}]
+          }
+        ])
+
+      [error] = Imports.list_import_errors(log.id)
+      fields = "#import-error-#{error.id}-fields"
+
+      {:ok, lv, _html} = live(conn, ~p"/admin/import_logs/#{log}")
+
+      assert has_element?(lv, "#{fields} [data-problem]", "Location ID")
+      refute has_element?(lv, "#{fields} [data-problem]", "Date")
+    end
+
     test "shows a failed run's error and upload download link", %{conn: conn} do
       {:ok, log} = Imports.enqueue_ebird_import(user_fixture(), "a.zip")
       :ok = Imports.log_failed(log.id, "it broke")
