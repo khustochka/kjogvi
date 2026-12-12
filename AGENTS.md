@@ -199,7 +199,7 @@ Add and update tests for all new and changed code before committing, but be wary
 
 ## Committing
 
-- Before committing, run `mix lint.fix` (auto-fixes formatting + linting) and `mix test`. Fix lint errors; pre-existing TODO/FIXME tags can be ignored.
+- Before committing, run `mix lint.fix` (auto-fixes formatting + linting) and `mix test`. Fix lint errors; pre-existing TODO/FIXME tags can be ignored. In Claude Code, hooks in `.claude/settings.json` do this (`mix format` after each Elixir edit; `mix lint` and `mix test` before `git commit`, blocking on failure; skipped when only docs, CI, container or tooling files change; see `.claude/hooks/pre-commit-checks.sh`), so don't run them separately before committing.
 - Migrations touch `structure.sql` — the root `ecto.migrate`/`ecto.rollback` aliases dump it in dev, so commit the result alongside the migration.
 
 ## Log papercuts
