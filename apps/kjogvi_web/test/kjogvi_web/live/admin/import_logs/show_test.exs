@@ -4,6 +4,8 @@ defmodule KjogviWeb.Live.Admin.ImportLogs.ShowTest do
   import Phoenix.LiveViewTest
   import Kjogvi.AccountsFixtures
 
+  import Kjogvi.Factory
+
   alias Kjogvi.Imports
 
   test "returns 404 for a non-admin user" do
@@ -184,10 +186,7 @@ defmodule KjogviWeb.Live.Admin.ImportLogs.ShowTest do
   # A finished run inserted directly (no Oban job), leaving the user's exclusive
   # import slot free for a retry.
   defp finished_run(user, opts) do
-    {:ok, log} =
-      %{source: :ebird, user_id: user.id, upload_key: opts[:upload_key]}
-      |> Kjogvi.Imports.ImportLog.create_changeset()
-      |> Kjogvi.Repo.insert()
+    log = insert(:import_log, user: user, upload_key: opts[:upload_key])
 
     :ok = Imports.log_completed(log.id, :completed, %{})
     Kjogvi.Repo.get!(Kjogvi.Imports.ImportLog, log.id)

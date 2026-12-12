@@ -109,6 +109,23 @@ defmodule Kjogvi.Factory do
     merge_attributes(base, attrs)
   end
 
+  # A pending Birdnik preload; pass `location:` to give it a picked location.
+  def external_checklist_factory do
+    %Kjogvi.Birdnik.ExternalChecklist{
+      user: Kjogvi.AccountsFixtures.user_fixture(),
+      external_id: sequence(:external_checklist_id, &"S#{&1}"),
+      time: "23 Sep 2026 7:15 AM",
+      location_name: "Brovary"
+    }
+  end
+
+  def import_log_factory do
+    %Kjogvi.Imports.ImportLog{
+      user: Kjogvi.AccountsFixtures.user_fixture(),
+      source: :ebird
+    }
+  end
+
   def special_factory do
     %Kjogvi.Geo.Location{
       slug: sequence(:slug, &"special#{&1}"),

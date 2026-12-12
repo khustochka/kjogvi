@@ -3,19 +3,14 @@ defmodule Kjogvi.Imports.LogRecorderTest do
 
   @moduletag :capture_log
 
+  import Kjogvi.Factory
+
   alias Kjogvi.Imports.ImportLog
   alias Kjogvi.Repo
   alias Kjogvi.TestJobs.LoggedWorker
 
   setup do
-    user = Kjogvi.AccountsFixtures.user_fixture()
-
-    {:ok, log} =
-      %{source: :ebird, user_id: user.id}
-      |> ImportLog.create_changeset()
-      |> Repo.insert()
-
-    %{log: log}
+    %{log: insert(:import_log)}
   end
 
   defp drain(args) do

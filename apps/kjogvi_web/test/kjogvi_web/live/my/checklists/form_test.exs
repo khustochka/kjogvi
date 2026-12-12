@@ -2,6 +2,8 @@ defmodule KjogviWeb.Live.My.Checklists.FormTest do
   use KjogviWeb.ConnCase, async: true
   import Phoenix.LiveViewTest
 
+  import Kjogvi.Factory
+
   alias Kjogvi.AccountsFixtures
   alias Kjogvi.GeoFixtures
   alias Kjogvi.Geo
@@ -841,12 +843,12 @@ defmodule KjogviWeb.Live.My.Checklists.FormTest do
       location1: location1
     } do
       # Add an observation to the existing checklist
-      {:ok, obs} =
-        Kjogvi.Repo.insert(%Kjogvi.Birding.Observation{
-          checklist_id: checklist.id,
+      obs =
+        insert(:observation,
+          checklist: checklist,
           taxon_key: "/ebird/v2024/houspa",
           quantity: "1"
-        })
+        )
 
       {:ok, lv, _html} = live(conn, "/my/checklists/#{checklist.id}/edit")
 
@@ -878,12 +880,7 @@ defmodule KjogviWeb.Live.My.Checklists.FormTest do
       checklist: checklist
     } do
       # Add an observation to the existing checklist
-      {:ok, _obs} =
-        Kjogvi.Repo.insert(%Kjogvi.Birding.Observation{
-          checklist_id: checklist.id,
-          taxon_key: "/ebird/v2024/houspa",
-          quantity: "1"
-        })
+      insert(:observation, checklist: checklist, taxon_key: "/ebird/v2024/houspa", quantity: "1")
 
       {:ok, lv, _html} = live(conn, "/my/checklists/#{checklist.id}/edit")
 

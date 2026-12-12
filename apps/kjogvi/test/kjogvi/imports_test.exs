@@ -1,6 +1,8 @@
 defmodule Kjogvi.ImportsTest do
   use Kjogvi.DataCase, async: true
 
+  import Kjogvi.Factory
+
   alias Kjogvi.Imports
   alias Kjogvi.Imports.ImportLog
 
@@ -120,10 +122,7 @@ defmodule Kjogvi.ImportsTest do
     # log directly (no Oban job) so the user's exclusive import slot stays free
     # for a retry to occupy.
     defp finished_run(user, opts) do
-      {:ok, log} =
-        %{source: :ebird, user_id: user.id, upload_key: opts[:upload_key]}
-        |> ImportLog.create_changeset()
-        |> Kjogvi.Repo.insert()
+      log = insert(:import_log, user: user, upload_key: opts[:upload_key])
 
       status = Keyword.get(opts, :status, :completed_with_errors)
       :ok = Imports.log_completed(log.id, status, %{})

@@ -7,7 +7,6 @@ defmodule KjogviWeb.Live.My.Imports.BirdnikTest do
   import Kjogvi.Factory
 
   alias Kjogvi.Birdnik
-  alias Kjogvi.Birdnik.ExternalChecklist
   alias Kjogvi.Repo
 
   setup %{conn: conn} do
@@ -30,20 +29,6 @@ defmodule KjogviWeb.Live.My.Imports.BirdnikTest do
     render(lv)
   end
 
-  defp external_checklist(user, attrs \\ %{}) do
-    Repo.insert!(
-      struct(
-        %ExternalChecklist{
-          user_id: user.id,
-          external_id: "S#{System.unique_integer([:positive])}",
-          time: "23 Sep 2026 7:15 AM",
-          location_name: "Brovary"
-        },
-        attrs
-      )
-    )
-  end
-
   test "is not shown to a user without Birdnik", %{conn: conn, admin: admin} do
     :ok = Birdnik.set_enabled(admin, false)
     {:ok, lv, _html} = live(conn, ~p"/my/imports")
@@ -62,13 +47,14 @@ defmodule KjogviWeb.Live.My.Imports.BirdnikTest do
 
   test "lists reviewable checklists", %{conn: conn, admin: admin} do
     checklist =
-      external_checklist(admin, %{
+      insert(:external_checklist,
+        user: admin,
         county: "Brovarskyi",
         state_prov: "Kyiv Oblast",
         country: "Ukraine"
-      })
+      )
 
-    imported = external_checklist(admin, %{status: :imported})
+    imported = insert(:external_checklist, user: admin, status: :imported)
 
     {:ok, lv, _html} = live(conn, ~p"/my/imports")
 
@@ -85,7 +71,7 @@ defmodule KjogviWeb.Live.My.Imports.BirdnikTest do
   end
 
   test "keeps only the location pickers in the tab order", %{conn: conn, admin: admin} do
-    checklist = external_checklist(admin)
+    checklist = insert(:external_checklist, user: admin)
 
     {:ok, lv, _html} = live(conn, ~p"/my/imports")
 
@@ -99,7 +85,7 @@ defmodule KjogviWeb.Live.My.Imports.BirdnikTest do
   end
 
   test "links to a new location named after the preloaded one", %{conn: conn, admin: admin} do
-    checklist = external_checklist(admin, %{location_name: "Zhukiv Island"})
+    checklist = insert(:external_checklist, user: admin, location_name: "Zhukiv Island")
 
     {:ok, lv, _html} = live(conn, ~p"/my/imports")
 
@@ -110,7 +96,7 @@ defmodule KjogviWeb.Live.My.Imports.BirdnikTest do
   end
 
   test "saves a picked location", %{conn: conn, admin: admin} do
-    checklist = external_checklist(admin)
+    checklist = insert(:external_checklist, user: admin)
     location = insert(:location, name_en: "Zhukiv Island")
 
     {:ok, lv, _html} = live(conn, ~p"/my/imports")
@@ -196,7 +182,7 @@ defmodule KjogviWeb.Live.My.Imports.BirdnikTest do
   end
 
   test "requests import of checklists with a location", %{conn: conn, admin: admin} do
-    checklist = external_checklist(admin, %{location_id: insert(:location).id})
+    checklist = insert(:external_checklist, user: admin, location: build(:location))
     Req.Test.stub(Birdnik.Client, &Plug.Conn.send_resp(&1, 202, ""))
 
     {:ok, lv, _html} = live(conn, ~p"/my/imports")
@@ -209,7 +195,7 @@ defmodule KjogviWeb.Live.My.Imports.BirdnikTest do
   end
 
   test "follows preload and checklist updates", %{conn: conn, admin: admin} do
-    checklist = external_checklist(admin)
+    checklist = insert(:external_checklist, user: admin)
     {:ok, lv, _html} = live(conn, ~p"/my/imports")
 
     Birdnik.import_checklist(admin, checklist.external_id, {:error, "Not found"})
@@ -227,7 +213,7 @@ defmodule KjogviWeb.Live.My.Imports.BirdnikTest do
   end
 
   test "links an imported checklist", %{conn: conn, admin: admin} do
-    external = external_checklist(admin)
+    external = insert(:external_checklist, user: admin)
     checklist = insert(:checklist, user: admin)
     {:ok, lv, _html} = live(conn, ~p"/my/imports")
 

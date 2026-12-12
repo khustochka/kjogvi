@@ -5,9 +5,6 @@ defmodule KjogviWeb.Api.ExternalChecklistsControllerTest do
 
   import Kjogvi.Factory
 
-  alias Kjogvi.Birdnik.ExternalChecklist
-  alias Kjogvi.Repo
-
   setup %{conn: conn} do
     conn =
       conn
@@ -15,10 +12,6 @@ defmodule KjogviWeb.Api.ExternalChecklistsControllerTest do
       |> put_req_header("authorization", "Bearer birdnik-callback-token")
 
     %{conn: conn, user: Kjogvi.AccountsFixtures.user_fixture()}
-  end
-
-  defp external_checklist(user, attrs \\ %{}) do
-    Repo.insert!(struct(%ExternalChecklist{user_id: user.id, external_id: "S1"}, attrs))
   end
 
   describe "authentication" do
@@ -93,7 +86,7 @@ defmodule KjogviWeb.Api.ExternalChecklistsControllerTest do
       {:ok, user} =
         Kjogvi.Accounts.set_default_book_signature(user, "#{book.slug}/#{book.version}")
 
-      external_checklist(user, %{location_id: insert(:location).id})
+      insert(:external_checklist, user: user, external_id: "S1", location: build(:location))
 
       conn =
         post(conn, ~p"/api/external_checklists/users/#{user.id}/checklists", %{
@@ -111,7 +104,7 @@ defmodule KjogviWeb.Api.ExternalChecklistsControllerTest do
     end
 
     test "records a fetch error", %{conn: conn, user: user} do
-      external_checklist(user, %{location_id: insert(:location).id})
+      insert(:external_checklist, user: user, external_id: "S1", location: build(:location))
 
       conn =
         post(conn, ~p"/api/external_checklists/users/#{user.id}/checklists", %{
@@ -136,7 +129,7 @@ defmodule KjogviWeb.Api.ExternalChecklistsControllerTest do
       conn: conn,
       user: user
     } do
-      external_checklist(user, %{status: :imported})
+      insert(:external_checklist, user: user, external_id: "S1", status: :imported)
 
       conn =
         post(conn, ~p"/api/external_checklists/users/#{user.id}/checklists", %{

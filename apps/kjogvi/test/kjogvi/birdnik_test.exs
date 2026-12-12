@@ -5,7 +5,6 @@ defmodule Kjogvi.BirdnikTest do
 
   alias Kjogvi.Birding.Checklist
   alias Kjogvi.Birdnik
-  alias Kjogvi.Birdnik.ExternalChecklist
 
   defp preload_row(external_id, overrides \\ %{}) do
     Map.merge(
@@ -30,18 +29,6 @@ defmodule Kjogvi.BirdnikTest do
       })
 
     user
-  end
-
-  defp external_checklist(user, attrs \\ %{}) do
-    Repo.insert!(
-      struct(
-        %ExternalChecklist{
-          user_id: user.id,
-          external_id: "S#{System.unique_integer([:positive])}"
-        },
-        attrs
-      )
-    )
   end
 
   defp user_with_book do
@@ -128,10 +115,10 @@ defmodule Kjogvi.BirdnikTest do
       user = Kjogvi.AccountsFixtures.user_fixture()
       location = insert(:location)
 
-      kept = external_checklist(user, %{external_id: "S1", location_id: location.id})
-      external_checklist(user, %{external_id: "S2"})
-      external_checklist(user, %{external_id: "S3", status: :requested})
-      external_checklist(user, %{external_id: "S5", status: :failed})
+      kept = insert(:external_checklist, user: user, external_id: "S1", location_id: location.id)
+      insert(:external_checklist, user: user, external_id: "S2")
+      insert(:external_checklist, user: user, external_id: "S3", status: :requested)
+      insert(:external_checklist, user: user, external_id: "S5", status: :failed)
 
       Kjogvi.BirdingFixtures.checklist_fixture(user: user, location_id: location.id)
       |> Ecto.Changeset.change(ebird_id: "S4")
@@ -161,7 +148,7 @@ defmodule Kjogvi.BirdnikTest do
     @tag :capture_log
     test "rejects a list with a malformed row, keeping the stored checklists" do
       user = Kjogvi.AccountsFixtures.user_fixture()
-      external_checklist(user, %{external_id: "S1"})
+      insert(:external_checklist, user: user, external_id: "S1")
       Birdnik.subscribe(user)
 
       for bad_row <- [
@@ -254,7 +241,7 @@ defmodule Kjogvi.BirdnikTest do
     test "does not touch another user's checklists" do
       user = Kjogvi.AccountsFixtures.user_fixture()
       other = Kjogvi.AccountsFixtures.user_fixture()
-      external_checklist(other, %{external_id: "S1"})
+      insert(:external_checklist, user: other, external_id: "S1")
 
       Birdnik.apply_preload(user, [])
 
@@ -289,13 +276,26 @@ defmodule Kjogvi.BirdnikTest do
       )
 
       in_county =
-        external_checklist(user, %{county: "Winnipeg", state_prov: "Manitoba", country: "Canada"})
+        insert(:external_checklist,
+          user: user,
+          county: "Winnipeg",
+          state_prov: "Manitoba",
+          country: "Canada"
+        )
 
       in_state =
-        external_checklist(user, %{county: "Interlake", state_prov: "Manitoba", country: "Canada"})
+        insert(:external_checklist,
+          user: user,
+          county: "Interlake",
+          state_prov: "Manitoba",
+          country: "Canada"
+        )
 
-      in_country = external_checklist(user, %{state_prov: "Ontario", country: "Canada"})
-      ambiguous = external_checklist(user, %{county: "Winnipeg", state_prov: "Manitoba"})
+      in_country =
+        insert(:external_checklist, user: user, state_prov: "Ontario", country: "Canada")
+
+      ambiguous =
+        insert(:external_checklist, user: user, county: "Winnipeg", state_prov: "Manitoba")
 
       parents = Map.new(Birdnik.list_reviewable(user), &{&1.id, &1.suggested_parent_id})
 
@@ -312,8 +312,8 @@ defmodule Kjogvi.BirdnikTest do
     test "requests checklists with a location and marks them requested" do
       user = link_birdnik(Kjogvi.AccountsFixtures.user_fixture())
       location = insert(:location)
-      with_location = external_checklist(user, %{location_id: location.id})
-      external_checklist(user)
+      with_location = insert(:external_checklist, user: user, location_id: location.id)
+      insert(:external_checklist, user: user)
 
       Req.Test.stub(Birdnik.Client, fn conn ->
         assert conn.request_path == "/fetches"
@@ -335,7 +335,7 @@ defmodule Kjogvi.BirdnikTest do
 
     test "marks checklists failed when Birdnik rejects the request" do
       user = link_birdnik(Kjogvi.AccountsFixtures.user_fixture())
-      checklist = external_checklist(user, %{location_id: insert(:location).id})
+      checklist = insert(:external_checklist, user: user, location: build(:location))
 
       Req.Test.stub(Birdnik.Client, &Plug.Conn.send_resp(&1, 401, ""))
 
@@ -345,7 +345,7 @@ defmodule Kjogvi.BirdnikTest do
 
     test "fails without a linked Birdnik account, leaving checklists pending" do
       user = Kjogvi.AccountsFixtures.user_fixture()
-      checklist = external_checklist(user, %{location_id: insert(:location).id})
+      checklist = insert(:external_checklist, user: user, location: build(:location))
 
       assert {:error, "No Birdnik account linked." <> _} =
                Birdnik.request_import(user, "http://cb")
@@ -355,7 +355,7 @@ defmodule Kjogvi.BirdnikTest do
 
     test "does nothing without checklists to import" do
       user = Kjogvi.AccountsFixtures.user_fixture()
-      external_checklist(user)
+      insert(:external_checklist, user: user)
 
       assert {:ok, []} = Birdnik.request_import(user, "http://cb")
     end
@@ -397,8 +397,8 @@ defmodule Kjogvi.BirdnikTest do
     test "sets and clears locations" do
       user = Kjogvi.AccountsFixtures.user_fixture()
       location = insert(:location)
-      a = external_checklist(user)
-      b = external_checklist(user, %{location_id: location.id})
+      a = insert(:external_checklist, user: user)
+      b = insert(:external_checklist, user: user, location_id: location.id)
 
       Birdnik.set_locations(user, %{
         to_string(a.id) => to_string(location.id),
@@ -416,7 +416,7 @@ defmodule Kjogvi.BirdnikTest do
       location = insert(:location)
 
       external =
-        external_checklist(user, %{location_id: location.id, status: :requested})
+        insert(:external_checklist, user: user, location_id: location.id, status: :requested)
 
       Birdnik.subscribe(user)
 
@@ -448,13 +448,14 @@ defmodule Kjogvi.BirdnikTest do
       insert(:ebird_subdivision1, code: "UA-30", country_code: "UA", name: "Kyiv Oblast")
 
       external =
-        external_checklist(user, %{
+        insert(:external_checklist,
+          user: user,
           location_id: location.id,
           location_name: "Brovary",
           county: "Brovarskyi",
           state_prov: "Kyiv Oblast",
           country: "Ukraine"
-        })
+        )
 
       data = Map.merge(fetched([]), %{"loc_id" => "L123", "lat" => 50.51, "lon" => 30.79})
       {:ok, _} = Birdnik.import_checklist(user, external.external_id, {:ok, data})
@@ -480,7 +481,13 @@ defmodule Kjogvi.BirdnikTest do
       filled = insert(:ebird_user_location, user: user, ebird_loc_id: "L2")
 
       for loc_id <- ["L1", "L2"] do
-        external = external_checklist(user, %{location_id: picked.id, location_name: "Brovary"})
+        external =
+          insert(:external_checklist,
+            user: user,
+            location_id: picked.id,
+            location_name: "Brovary"
+          )
+
         data = Map.put(fetched([]), "loc_id", loc_id)
         {:ok, _} = Birdnik.import_checklist(user, external.external_id, {:ok, data})
       end
@@ -491,7 +498,7 @@ defmodule Kjogvi.BirdnikTest do
 
     test "deletes the imported external checklist along with its checklist" do
       {user, _} = user_with_book()
-      external = external_checklist(user, %{location_id: insert(:location).id})
+      external = insert(:external_checklist, user: user, location: build(:location))
 
       {:ok, checklist} =
         Birdnik.import_checklist(user, external.external_id, {:ok, fetched([])})
@@ -503,7 +510,7 @@ defmodule Kjogvi.BirdnikTest do
 
     test "matches a taxon by species code when the name is unknown" do
       {user, mallard_key} = user_with_book()
-      external = external_checklist(user, %{location_id: insert(:location).id})
+      external = insert(:external_checklist, user: user, location: build(:location))
 
       assert {:ok, checklist} =
                Birdnik.import_checklist(
@@ -517,7 +524,7 @@ defmodule Kjogvi.BirdnikTest do
 
     test "fails on unknown taxa" do
       {user, _} = user_with_book()
-      external = external_checklist(user, %{location_id: insert(:location).id})
+      external = insert(:external_checklist, user: user, location: build(:location))
       obs = mallard_obs(%{"name" => "Dodo", "species_code" => "dodo1"})
 
       assert {:error, {:failed, "Unknown taxa: Dodo (dodo1)."}} =
@@ -529,7 +536,7 @@ defmodule Kjogvi.BirdnikTest do
 
     test "records an error pushed by Birdnik" do
       user = Kjogvi.AccountsFixtures.user_fixture()
-      external = external_checklist(user, %{location_id: insert(:location).id})
+      external = insert(:external_checklist, user: user, location: build(:location))
 
       {result, log} =
         ExUnit.CaptureLog.with_log(fn ->
@@ -545,7 +552,7 @@ defmodule Kjogvi.BirdnikTest do
 
     test "fails on a checklist in an unexpected format" do
       {user, _} = user_with_book()
-      external = external_checklist(user, %{location_id: insert(:location).id})
+      external = insert(:external_checklist, user: user, location: build(:location))
       data = Map.put(fetched([mallard_obs()]), "start_time", "7:05 AM")
 
       {result, log} =
@@ -561,7 +568,7 @@ defmodule Kjogvi.BirdnikTest do
 
     test "fails without a location" do
       {user, _} = user_with_book()
-      external = external_checklist(user)
+      external = insert(:external_checklist, user: user)
 
       assert {:error, {:failed, "No location selected."}} =
                Birdnik.import_checklist(user, external.external_id, {:ok, fetched([])})
@@ -569,7 +576,7 @@ defmodule Kjogvi.BirdnikTest do
 
     test "marks imported a checklist the user already has under its eBird id" do
       {user, _} = user_with_book()
-      external = external_checklist(user, %{location_id: insert(:location).id})
+      external = insert(:external_checklist, user: user, location: build(:location))
       checklist = insert(:checklist, user: user, ebird_id: external.external_id)
       Birdnik.subscribe(user)
 
@@ -586,7 +593,7 @@ defmodule Kjogvi.BirdnikTest do
 
     test "imports a checklist another user has under the same eBird id" do
       {user, _} = user_with_book()
-      external = external_checklist(user, %{location_id: insert(:location).id})
+      external = insert(:external_checklist, user: user, location: build(:location))
       insert(:checklist, ebird_id: external.external_id)
 
       assert {:ok, %Checklist{}} =
@@ -597,7 +604,7 @@ defmodule Kjogvi.BirdnikTest do
 
     test "rejects unknown and already imported checklists" do
       user = Kjogvi.AccountsFixtures.user_fixture()
-      imported = external_checklist(user, %{status: :imported})
+      imported = insert(:external_checklist, user: user, status: :imported)
 
       assert {:error, :not_found} = Birdnik.import_checklist(user, "S0", {:ok, fetched([])})
 

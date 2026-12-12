@@ -888,15 +888,6 @@ defmodule Kjogvi.Ebird.ImportTest do
   end
 
   describe "error records" do
-    defp import_log(user) do
-      {:ok, log} =
-        %{source: :ebird, user_id: user.id}
-        |> Imports.ImportLog.create_changeset()
-        |> Repo.insert()
-
-      log
-    end
-
     # A full CSV line with everything but the varying fields defaulted.
     defp obs_row(submission_id, name_sci, state, loc_id) do
       row([
@@ -928,7 +919,7 @@ defmodule Kjogvi.Ebird.ImportTest do
 
     test "an unmapped submission's raw rows are recorded" do
       {user, _book} = user_with_taxa(["Dendrocygna autumnalis"])
-      log = import_log(user)
+      log = insert(:import_log, user: user)
 
       path = csv_file([obs_row("S1", "Dendrocygna autumnalis", "X", "L1")])
 
@@ -946,7 +937,7 @@ defmodule Kjogvi.Ebird.ImportTest do
     test "a submission with a blank Submission ID is recorded as invalid" do
       {user, _book} = user_with_taxa(["Dendrocygna autumnalis"])
       link_texas!()
-      log = import_log(user)
+      log = insert(:import_log, user: user)
 
       path = csv_file([obs_row("", "Dendrocygna autumnalis", "US-TX", "L100")])
 
@@ -961,7 +952,7 @@ defmodule Kjogvi.Ebird.ImportTest do
     test "rows dropped for unresolved taxa are recorded for an imported checklist" do
       {user, _book} = user_with_taxa(["Dendrocygna autumnalis"])
       link_texas!()
-      log = import_log(user)
+      log = insert(:import_log, user: user)
 
       path =
         csv_file([
@@ -981,7 +972,7 @@ defmodule Kjogvi.Ebird.ImportTest do
 
     test "records are capped per run and the summary flags truncation" do
       {user, _book} = user_with_taxa(["Dendrocygna autumnalis"])
-      log = import_log(user)
+      log = insert(:import_log, user: user)
 
       path =
         csv_file([

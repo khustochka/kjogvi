@@ -121,6 +121,8 @@ Tailwind v4 with new import syntax (no config). Never use `@apply`. Import JS in
 ### Testing
 `Phoenix.LiveViewTest` + `LazyHTML`. Assert elements by ID, not HTML. Test outcomes, not implementation.
 
+Build test records with `Kjogvi.Factory` / `Ornitho.Factory` (ExMachina `insert/2`, `build/2`) rather than hand-rolled `Repo.insert!` helpers. If a test needs records of a schema that has no factory yet, add one.
+
 Add and update tests for all new and changed code before committing, but be wary of creating tests covering already covered functionality.
 
 ## Key File References
