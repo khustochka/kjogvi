@@ -606,7 +606,8 @@ defmodule Kjogvi.BirdnikTest do
       user = Kjogvi.AccountsFixtures.user_fixture()
       imported = insert(:external_checklist, user: user, status: :imported)
 
-      assert {:error, :not_found} = Birdnik.import_checklist(user, "S0", {:ok, fetched([])})
+      assert {:error, :not_found} =
+               Birdnik.import_checklist(user, "S-unknown", {:ok, fetched([])})
 
       assert {:error, :already_imported} =
                Birdnik.import_checklist(user, imported.external_id, {:ok, fetched([])})

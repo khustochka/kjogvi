@@ -1,5 +1,5 @@
 defmodule Kjogvi.Search.LocationTest do
-  use Kjogvi.DataCase
+  use Kjogvi.DataCase, async: true
 
   import Ecto.Query
 

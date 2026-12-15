@@ -79,11 +79,12 @@ defmodule Ornitho.ImporterTest do
       ref = make_ref()
       test_pid = self()
 
+      # Handlers are global; ignore events from concurrent async tests.
       :telemetry.attach(
         "test-#{inspect(ref)}",
         [:ornitho, :import, :stop],
         fn _event, measurements, metadata, _config ->
-          send(test_pid, {ref, measurements, metadata})
+          if self() == test_pid, do: send(test_pid, {ref, measurements, metadata})
         end,
         nil
       )

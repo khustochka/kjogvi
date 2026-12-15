@@ -1,5 +1,5 @@
 defmodule Kjogvi.Search.TaxonTest do
-  use Kjogvi.DataCase
+  use Kjogvi.DataCase, async: true
 
   alias Kjogvi.Search.Taxon
   alias Kjogvi.AccountsFixtures
