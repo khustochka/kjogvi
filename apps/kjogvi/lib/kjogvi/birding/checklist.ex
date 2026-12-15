@@ -94,7 +94,7 @@ defmodule Kjogvi.Birding.Checklist do
     ])
     # Allows nil effort_type
     #
-    # TODO: In teh future it will be based on the user's preferences, e.g.
+    # TODO: In the future it will be based on the user's preferences, e.g.
     # allow nil, do not use effort type, or enforce eBird-style effort type.
     |> validate_inclusion(:effort_type, @effort_types)
     |> clear_effort_name_unless_other()

@@ -52,8 +52,7 @@ defmodule KjogviWeb.Live.My.Settings.Profile do
                 <label
                   for={@uploads.avatar.ref}
                   class="cursor-pointer font-semibold text-forest-600 hover:underline"
-                >Choose a file</label>
-                or drag and drop here
+                >Choose a file</label> or drag and drop here
               </div>
             </.form>
 

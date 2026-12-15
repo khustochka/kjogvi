@@ -217,8 +217,7 @@ defmodule KjogviWeb.Live.My.Imports.EbirdCsv do
                 <label
                   for={@uploads.ebird_zip.ref}
                   class="cursor-pointer text-forest-600 hover:underline"
-                >Choose a file</label>
-                or drag and drop it here
+                >Choose a file</label> or drag and drop it here
               </div>
               <div class="text-xs text-stone-400">eBird export — a single .zip, up to 100 MB</div>
             </div>

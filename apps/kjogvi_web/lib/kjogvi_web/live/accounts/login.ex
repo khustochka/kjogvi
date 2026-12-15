@@ -15,8 +15,7 @@ defmodule KjogviWeb.Live.Accounts.Login do
           <.link
             navigate={~p"/account/register"}
             class="text-forest-500 hover:underline"
-          >Sign up</.link>
-          now!
+          >Sign up</.link> now!
         </:subheader>
       </LoginRegistrationComponents.header>
 
