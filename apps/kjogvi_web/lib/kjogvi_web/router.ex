@@ -9,6 +9,9 @@ defmodule KjogviWeb.Router do
 
   import KjogviWeb.Plug
 
+  # The CSP carries a per-request nonce, so it's set by
+  # `KjogviWeb.ContentSecurityPolicy` rather than in `put_secure_browser_headers`.
+  # sobelow_skip ["Config.CSP"]
   pipeline :browser do
     plug :accepts, ["html"]
     plug :remove_trailing_slash
@@ -18,6 +21,7 @@ defmodule KjogviWeb.Router do
     plug :put_layout, html: {KjogviWeb.Layouts, :public}
     plug :protect_from_forgery
     plug :put_secure_browser_headers
+    plug KjogviWeb.ContentSecurityPolicy
 
     plug :fetch_current_scope
 
@@ -216,6 +220,7 @@ defmodule KjogviWeb.Router do
       ]
 
     oban_dashboard "/oban",
+      csp_nonce_assign_key: :csp_nonce,
       on_mount: [
         {KjogviWeb.UserAuth, :ensure_admin},
         {KjogviWeb.UserAuth, :mount_area_admin}
@@ -223,6 +228,7 @@ defmodule KjogviWeb.Router do
 
     live_dashboard "/dashboard",
       metrics: KjogviWeb.Telemetry,
+      csp_nonce_assign_key: :csp_nonce,
       env_keys: [
         "ECTO_IPV6",
         "PHX_HOST",
@@ -253,7 +259,8 @@ defmodule KjogviWeb.Router do
     scope "/dev" do
       pipe_through [:browser, :require_admin]
 
-      forward "/mailbox", Plug.Swoosh.MailboxPreview
+      forward "/mailbox", Plug.Swoosh.MailboxPreview,
+        csp_nonce_assign_key: %{script: :csp_nonce, style: :csp_nonce}
     end
   end
 end
