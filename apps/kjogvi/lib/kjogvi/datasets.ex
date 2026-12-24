@@ -26,7 +26,11 @@ defmodule Kjogvi.Datasets do
   end
 
   def read(key) do
-    adapter().read(config(), key)
+    if configured?() do
+      adapter().read(config(), key)
+    else
+      {:error, :not_configured}
+    end
   end
 
   @doc """

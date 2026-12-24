@@ -39,6 +39,25 @@ defmodule Kjogvi.Jobs.BootstrapTest do
     assert Ornitho.Finder.Book.exists?("demo", "v1")
   end
 
+  describe "error_message/1" do
+    test "says that AWS access to the location datasets is missing" do
+      message = Bootstrap.error_message({:common_locations, :missing_credentials})
+
+      assert message =~ "no AWS access to the location datasets"
+      assert message =~ "KJOGVI_DATASETS_ACCESS_KEY_ID"
+    end
+
+    test "does not dump response bodies or unrecognized reasons" do
+      response = %{body: "<Error/>", headers: []}
+
+      assert Bootstrap.error_message({:ebird_locations, {:http_error, 500, response}}) ==
+               "eBird locations: S3 returned HTTP 500."
+
+      refute Bootstrap.error_message({:common_locations, {:odd, "dump"}}) =~ "dump"
+      refute Bootstrap.error_message("** (Oban.CrashError) dump") =~ "dump"
+    end
+  end
+
   test "skips a taxonomy that is already imported" do
     {:ok, _count} = Ornitho.Importer.Demo.V1.process_import()
 

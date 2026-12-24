@@ -59,6 +59,19 @@ defmodule Kjogvi.Jobs do
     )
   end
 
+  @doc """
+  Records a human-readable failure message on the job row, for a worker to call
+  before returning its error. `status/2` then reports the failure as
+  `%{message: message}` instead of Oban's formatted error.
+  """
+  def record_failure(%Oban.Job{id: id}, message) when is_binary(message) do
+    id
+    |> Kjogvi.Jobs.Runtime.Query.set_failure(%{message: message})
+    |> Repo.update_all([], prefix: Oban.config().prefix)
+
+    :ok
+  end
+
   defp to_status(nil, _worker), do: %AsyncResult{}
 
   defp to_status(%Oban.Job{state: state} = job, worker) when state in @loading_states do
@@ -71,6 +84,13 @@ defmodule Kjogvi.Jobs do
 
   defp to_status(%Oban.Job{state: "cancelled"}, _worker) do
     AsyncResult.failed(%AsyncResult{}, :cancelled)
+  end
+
+  defp to_status(
+         %Oban.Job{state: "discarded", meta: %{"failure" => %{"message" => message}}},
+         _worker
+       ) do
+    AsyncResult.failed(%AsyncResult{}, %{message: message})
   end
 
   defp to_status(%Oban.Job{state: "discarded", errors: errors}, _worker) do

@@ -79,6 +79,12 @@ defmodule Kjogvi.DatasetsTest do
     assert {:error, :enoent} = Datasets.read("geo/missing.csv")
   end
 
+  test "read returns not_configured when the adapter is unconfigured" do
+    Application.put_env(:kjogvi, Kjogvi.Datasets, adapter: Kjogvi.Datasets.S3Adapter)
+
+    assert {:error, :not_configured} = Datasets.read("geo/test.csv")
+  end
+
   describe "last_modified/1" do
     test "returns the write time as a UTC datetime" do
       before_write = DateTime.utc_now(:second)

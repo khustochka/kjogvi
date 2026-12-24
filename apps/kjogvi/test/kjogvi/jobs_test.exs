@@ -81,6 +81,15 @@ defmodule Kjogvi.JobsTest do
     end
   end
 
+  test "record_failure/2 makes a failed run report the recorded message" do
+    job = insert_job!(SlotWorker.new(%{user_id: 510, error: true}))
+    Jobs.record_failure(job, "no access.")
+    Oban.drain_queue(queue: :imports)
+
+    assert %AsyncResult{failed: %{message: "no access."}} =
+             Jobs.status(SlotWorker, %{user_id: 510})
+  end
+
   describe "progress/2" do
     test "for a job, records the progress on the job row and broadcasts it" do
       job = insert_job!(SlotWorker.new(%{user_id: 601}))

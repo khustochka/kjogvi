@@ -52,7 +52,7 @@ defmodule KjogviWeb.Live.Admin.Imports.Index do
   defp status(%AsyncResult{} = async_result) do
     cond do
       async_result.failed ->
-        {:error, "Bootstrap failed: #{reason_message(async_result.failed)}"}
+        {:error, "Bootstrap failed: #{Jobs.Bootstrap.error_message(async_result.failed)}"}
 
       async_result.loading ->
         {:loading, Map.get(async_result.loading, :message, "In progress...")}
@@ -64,17 +64,6 @@ defmodule KjogviWeb.Live.Admin.Imports.Index do
         nil
     end
   end
-
-  defp reason_message(:enoent), do: "no snapshot found."
-  defp reason_message(:timeout), do: "timeout."
-
-  defp reason_message({:taxonomy_import_failed, reason}),
-    do: "taxonomy import failed: #{inspect(reason)}."
-
-  defp reason_message({dataset, reason}) when is_atom(dataset),
-    do: "#{Phoenix.Naming.humanize(dataset)}: #{inspect(reason)}."
-
-  defp reason_message(reason), do: inspect(reason)
 
   defp status_class({:error, _}), do: "text-red-700"
   defp status_class({:ok, _}), do: "text-green-700"

@@ -5,6 +5,9 @@ defmodule Kjogvi.Datasets.S3Adapter do
 
   Wired only in production (`runtime.exs`), via the `KJOGVI_DATASETS_*` env
   vars.
+
+  Access problems come back as `{:error, :missing_credentials}` (none could be
+  resolved) or `{:error, :access_denied}` (S3 rejected them).
   """
 
   @behaviour Kjogvi.Datasets.Adapter
@@ -18,7 +21,7 @@ defmodule Kjogvi.Datasets.S3Adapter do
   def write(config, key, content) do
     bucket!(config)
     |> ExAws.S3.put_object(key, IO.iodata_to_binary(content))
-    |> ExAws.request(request_overrides(config))
+    |> request(config)
     |> case do
       {:ok, _} -> :ok
       {:error, _} = error -> error
@@ -29,7 +32,7 @@ defmodule Kjogvi.Datasets.S3Adapter do
   def read(config, key) do
     bucket!(config)
     |> ExAws.S3.get_object(key)
-    |> ExAws.request(request_overrides(config))
+    |> request(config)
     |> case do
       {:ok, %{body: body}} -> {:ok, body}
       {:error, _} = error -> error
@@ -40,7 +43,7 @@ defmodule Kjogvi.Datasets.S3Adapter do
   def last_modified(config, key) do
     bucket!(config)
     |> ExAws.S3.head_object(key)
-    |> ExAws.request(request_overrides(config))
+    |> request(config)
     |> case do
       {:ok, %{headers: headers}} -> last_modified_header(headers)
       {:error, _} = error -> error
@@ -84,16 +87,41 @@ defmodule Kjogvi.Datasets.S3Adapter do
     end
   end
 
-  # Credentials are optional: absent ones are omitted so ex_aws falls back to
-  # the global config chain (the image storage profile / instance role).
-  defp request_overrides(config) do
-    [:access_key_id, :secret_access_key]
-    |> Enum.reduce([region: config[:region]], fn key, acc ->
-      case config[key] do
-        value when value in [nil, ""] -> acc
-        value -> [{key, value} | acc]
+  defp request(operation, config) do
+    overrides = request_overrides(config)
+
+    if credentials?(overrides) do
+      case ExAws.request(operation, overrides) do
+        {:error, {:http_error, status, _response}} when status in [401, 403] ->
+          {:error, :access_denied}
+
+        result ->
+          result
       end
-    end)
+    else
+      {:error, :missing_credentials}
+    end
+  end
+
+  # When no source in its chain has credentials, ex_aws raises or crashes its
+  # auth cache process (e.g. on unreachable EC2 metadata) instead of returning
+  # an error.
+  defp credentials?(overrides) do
+    config = ExAws.Config.new(:s3, overrides)
+
+    Enum.all?([:access_key_id, :secret_access_key], &(config[&1] not in [nil, ""]))
+  rescue
+    _error -> false
+  catch
+    :exit, _reason -> false
+  end
+
+  # Absent settings are omitted so ex_aws falls back to the global config chain
+  # (the image storage profile / instance role).
+  defp request_overrides(config) do
+    config
+    |> Keyword.take([:region, :access_key_id, :secret_access_key])
+    |> Enum.reject(fn {_key, value} -> value in [nil, ""] end)
   end
 
   defp bucket!(config) do

@@ -93,7 +93,12 @@ defmodule KjogviWeb.Live.Admin.Imports.IndexTest do
 
       assert_receive {:lifecycle, _event, _key, _async_result}
 
-      assert lv |> element("#bootstrap-status") |> render() =~ "Bootstrap failed"
+      message = "Bootstrap failed: common locations: no snapshot found."
+      assert has_element?(lv, "#bootstrap-status", message)
+
+      # A fresh mount reads the failure from the job row, not the broadcast.
+      {:ok, lv, _html} = live(conn, ~p"/admin/imports")
+      assert has_element?(lv, "#bootstrap-status", message)
     end
   end
 end

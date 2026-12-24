@@ -29,9 +29,16 @@ defmodule Kjogvi.Jobs.Runtime.Query do
   Update query recording `progress` on the job's row under `meta["progress"]`,
   replacing the previous report.
   """
-  def set_progress(job_id, progress) do
+  def set_progress(job_id, progress), do: merge_meta(job_id, %{progress: progress})
+
+  @doc """
+  Update query recording `failure` on the job's row under `meta["failure"]`.
+  """
+  def set_failure(job_id, failure), do: merge_meta(job_id, %{failure: failure})
+
+  defp merge_meta(job_id, meta) do
     from j in Oban.Job,
       where: j.id == ^job_id,
-      update: [set: [meta: fragment("? || ?", j.meta, type(^%{progress: progress}, j.meta))]]
+      update: [set: [meta: fragment("? || ?", j.meta, type(^meta, j.meta))]]
   end
 end
