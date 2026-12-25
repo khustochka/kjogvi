@@ -20,3 +20,14 @@ jobs:
       - tests
       - lint
     if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/image-bump/')
+
+  deploy_staging:
+    name: "Deploy to staging"
+    uses: ./.github/workflows/deploy.yml
+    with:
+      image_tag: ${{ needs.build_image.outputs.image_tag }}
+      deploy_env: staging
+    secrets: inherit
+    needs:
+      - build_image
+    if: github.ref == 'refs/heads/main'

@@ -1,0 +1,116 @@
+name: Deploy
+# Deploys an image to a kubesolo cluster with `make deploy` from the infra repo.
+# The cluster API is reached through an SSH tunnel to the node.
+#
+# Per GitHub environment:
+#   secrets: DEPLOY_SSH_KEY (node + infra repo), DEPLOY_SSH_HOST,
+#            DEPLOY_INFRA_REPO (git URL of the infra repo),
+#            KUBECONFIG_DATA (kubeconfig with context kubesolo-<env>; from
+#              `make ci-kubeconfig ENV=<env> APP=kjogvi` in the infra repo)
+#   vars:    DEPLOY_SSH_USER, DEPLOY_API_PORT (node's API server port; default 6443)
+# Interactive secrets in apps/kjogvi/setup.sh (S3 keys) must already exist in
+# the cluster: the first deploy to an env is done by hand.
+on:
+  workflow_call:
+    inputs:
+      image_tag:
+        required: true
+        type: string
+      deploy_env:
+        required: true
+        type: string
+    # No `secrets:` here: they are environment secrets, which the job reads
+    # itself via `environment:`. A caller can't pass them, so declaring them
+    # required would fail every workflow_call.
+
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        type: string
+        description: "Image tag (leave empty for latest commit)"
+      deploy_env:
+        required: true
+        description: "Deployment environment"
+        type: choice
+        default: staging
+        options:
+          - staging
+
+jobs:
+  deploy:
+    name: "Deploy"
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.deploy_env }}
+    concurrency: deploy-${{ inputs.deploy_env }}
+    env:
+      KUBE_ENV: ${{ inputs.deploy_env == 'production' && 'prod' || inputs.deploy_env }}
+    steps:
+      - name: Configure SSH
+        shell: bash
+        env:
+          SSH_HOST: ${{ secrets.DEPLOY_SSH_HOST }}
+          SSH_USER: ${{ vars.DEPLOY_SSH_USER }}
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh/
+          ssh-keyscan -H ssh.bitbucket.org >> ~/.ssh/known_hosts
+          ssh-keyscan -H "$SSH_HOST" >> ~/.ssh/known_hosts
+          echo "$SSH_KEY" > ~/.ssh/private.key
+          chmod 600 ~/.ssh/private.key
+          cat >>~/.ssh/config <<END
+          Host $SSH_HOST
+            HostName $SSH_HOST
+            User $SSH_USER
+            IdentityFile ~/.ssh/private.key
+          Host ssh.bitbucket.org
+            HostName ssh.bitbucket.org
+            IdentityFile ~/.ssh/private.key
+          END
+
+      - name: Checkout infra repo
+        shell: bash
+        run: |
+          git clone --no-checkout --depth=1 --filter=tree:0 ${{ secrets.DEPLOY_INFRA_REPO }} infra
+          cd infra
+          git sparse-checkout set --no-cone /Makefile /scripts/ /system/envs/ /apps/kjogvi/
+          git checkout
+
+      - name: Set up helm
+        uses: azure/setup-helm@v4
+
+      - name: Open tunnel to the cluster API
+        shell: bash
+        env:
+          SSH_HOST: ${{ secrets.DEPLOY_SSH_HOST }}
+          API_PORT: ${{ vars.DEPLOY_API_PORT || '6443' }}
+          KUBECONFIG_DATA: ${{ secrets.KUBECONFIG_DATA }}
+        # The kubeconfig's server address is ignored: the API is reached via
+        # the tunnel, and its cert is checked against SSH_HOST, which must be
+        # one of the cert's names (the node IP is).
+        run: |
+          export KUBECONFIG="$RUNNER_TEMP/kubeconfig"
+          echo "KUBECONFIG=$KUBECONFIG" >> "$GITHUB_ENV"
+          (umask 077; echo "$KUBECONFIG_DATA" > "$KUBECONFIG")
+          context="kubesolo-$KUBE_ENV"
+          cluster=$(kubectl config view -o jsonpath="{.contexts[?(@.name=='$context')].context.cluster}")
+          [ -n "$cluster" ] || { echo "No context $context in KUBECONFIG_DATA" >&2; exit 1; }
+          ssh -fN -o ExitOnForwardFailure=yes -L "16443:127.0.0.1:$API_PORT" "$SSH_HOST"
+          kubectl config set-cluster "$cluster" --server=https://127.0.0.1:16443 --tls-server-name="$SSH_HOST"
+          # Reachability, token and the deployer's rights in one call.
+          kubectl --context "$context" auth can-i get secrets -n kjogvi --quiet
+
+      - name: Resolve image tag
+        shell: bash
+        env:
+          INPUT_TAG: ${{ inputs.image_tag }}
+          BRANCH: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+        # Accepts a bare tag or a full image ref; defaults to the
+        # <branch>-<short sha> tag that build.yml pushes.
+        run: |
+          tag="${INPUT_TAG:-${BRANCH//\//-}-${SHA::7}}"
+          echo "IMAGE_TAG=${tag##*:}" >> "$GITHUB_ENV"
+
+      - name: Deploy
+        shell: bash
+        run: make -C infra deploy APP=kjogvi ENV="$KUBE_ENV" TAG="$IMAGE_TAG" < /dev/null
