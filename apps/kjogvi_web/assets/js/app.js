@@ -28,6 +28,7 @@ import LocationMapPicker from "./hooks/location_map_picker"
 import AutocompletePicker from "./hooks/autocomplete_picker"
 import ImageUploadPreview from "./hooks/image_upload_preview"
 import "./submit_shortcut"
+import "./connection_grace"
 
 const Hooks = {
   LocationMapPicker,

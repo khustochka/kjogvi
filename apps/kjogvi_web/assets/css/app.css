@@ -120,8 +120,13 @@ only when LiveView classes are applied, for example:
 [data-phx-main] > * {
   transition: padding-top 150ms ease;
 }
-body:has(#client-error:not([hidden]), #server-error:not([hidden])) [data-phx-main] > * {
+html:not([data-connection-grace]) body:has(#client-error:not([hidden]), #server-error:not([hidden])) [data-phx-main] > * {
   padding-top: 2.5rem;
+}
+
+/* Set by connection_grace.js. !important beats the inline display from JS.show. */
+[data-connection-grace] :is(#client-error, #server-error) {
+  display: none !important;
 }
 
 /* This file is for your main application CSS */
