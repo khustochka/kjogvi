@@ -89,9 +89,10 @@ config :kjogvi_web, KjogviWeb.Endpoint,
 # Enable dev routes for dashboard and mailbox
 config :kjogvi_web, dev_routes: true
 
-# Let LiveDebugger's browser scripts (its default address) through the CSP.
+# Let LiveDebugger's browser assets (its default address) through the CSP.
 config :kjogvi_web, KjogviWeb.ContentSecurityPolicy,
   script_src: ["http://127.0.0.1:4007"],
+  style_src: ["http://127.0.0.1:4007"],
   connect_src: ["http://127.0.0.1:4007", "ws://127.0.0.1:4007"]
 
 # Do not include metadata nor timestamps in development logs
