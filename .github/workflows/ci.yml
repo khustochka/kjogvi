@@ -19,7 +19,7 @@ jobs:
     needs:
       - tests
       - lint
-    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/image-bump/')
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/deploy-staging-workflow' || startsWith(github.ref, 'refs/heads/image-bump/')
 
   deploy_staging:
     name: "Deploy to staging"
@@ -30,4 +30,4 @@ jobs:
     secrets: inherit
     needs:
       - build_image
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/deploy-staging-workflow'
