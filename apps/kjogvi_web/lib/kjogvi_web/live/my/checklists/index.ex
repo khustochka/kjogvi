@@ -31,6 +31,7 @@ defmodule KjogviWeb.Live.My.Checklists.Index do
     page = page_number(params)
 
     {filter, taxon_label} = Birding.checklist_filter_from_params(params)
+    filter = drop_unrecorded(filter, socket.assigns.preferences)
 
     {
       :noreply,
@@ -106,6 +107,10 @@ defmodule KjogviWeb.Live.My.Checklists.Index do
     push_patch(socket, to: ~p"/my/checklists?#{Filter.to_params(filter)}")
   end
 
+  # Ignores a voice filter from the URL when its control is hidden.
+  defp drop_unrecorded(filter, %{record_heard_only: true}), do: filter
+  defp drop_unrecorded(filter, %{record_heard_only: false}), do: %{filter | voice: :all}
+
   # Updates only the form-owned fields of `filter` from submitted params,
   # leaving taxon/location (owned by the autocomplete components) intact.
   defp merge_form_fields(%Filter{} = filter, params) do
@@ -164,6 +169,7 @@ defmodule KjogviWeb.Live.My.Checklists.Index do
       user={@current_scope.current_user}
       scope={@current_scope}
       taxon_label={@taxon_label}
+      preferences={@preferences}
     />
 
     <p :if={Enum.empty?(@checklists) and Filter.blank?(@filter)} class="text-stone-500">

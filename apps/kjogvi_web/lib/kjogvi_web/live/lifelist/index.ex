@@ -92,7 +92,7 @@ defmodule KjogviWeb.Live.Lifelist.Index do
       |> assign_new(:all_years, fn ->
         Lifelist.years(scope, book: assigns.book) |> Enum.reverse()
       end)
-      |> assign_new(:motorless_filter?, fn -> Params.motorless_filter?(scope) end)
+      |> assign_new(:preferences, fn -> Params.preferences(scope) end)
 
     assigns = socket.assigns
 
@@ -394,11 +394,16 @@ defmodule KjogviWeb.Live.Lifelist.Index do
                 </ul>
               </div>
 
-              <hr :if={is_nil(@book)} class="border-stone-100" />
+              <hr :if={toggles?(@book, @preferences)} class="border-stone-100" />
 
               <%!-- Toggles (lower priority filters) --%>
-              <ul :if={is_nil(@book)} class="space-y-3 list-none" aria-label="Filters">
-                <li>
+              <ul
+                :if={toggles?(@book, @preferences)}
+                id="lifelist-toggles"
+                class="space-y-3 list-none"
+                aria-label="Filters"
+              >
+                <li :if={@preferences.record_heard_only}>
                   <.toggle_switch
                     enabled={@filter.exclude_heard_only}
                     href={
@@ -412,7 +417,7 @@ defmodule KjogviWeb.Live.Lifelist.Index do
                     on_action="Include"
                   />
                 </li>
-                <li :if={@motorless_filter?}>
+                <li :if={@preferences.record_motorless}>
                   <.toggle_switch
                     enabled={@filter.motorless}
                     href={lifelist_path(@current_scope, %{@filter | motorless: !@filter.motorless})}
@@ -470,6 +475,11 @@ defmodule KjogviWeb.Live.Lifelist.Index do
     </div>
     """
   end
+
+  defp toggles?(nil, preferences),
+    do: preferences.record_heard_only or preferences.record_motorless
+
+  defp toggles?(_book, _preferences), do: false
 
   defp derive_page_header(socket) do
     socket

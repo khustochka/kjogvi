@@ -14,6 +14,7 @@ defmodule KjogviWeb.Live.My.Checklists.ObservationForm do
   attr :obs, :map, required: true
   attr :is_marked_for_deletion, :boolean, required: true
   attr :current_user, :map, required: true
+  attr :preferences, :map, required: true
 
   def observation_row(assigns) do
     ~H"""
@@ -61,7 +62,13 @@ defmodule KjogviWeb.Live.My.Checklists.ObservationForm do
           </button>
         </div>
       <% else %>
-        <div class="grid grid-cols-[1fr_auto] gap-x-3 gap-y-3 lg:grid-cols-[minmax(10rem,1fr)_8rem_minmax(6rem,1fr)_auto_auto_auto] lg:items-end">
+        <div class={[
+          "grid grid-cols-[1fr_auto] gap-x-3 gap-y-3 lg:items-end",
+          if(@preferences.record_heard_only,
+            do: "lg:grid-cols-[minmax(10rem,1fr)_8rem_minmax(6rem,1fr)_auto_auto_auto]",
+            else: "lg:grid-cols-[minmax(10rem,1fr)_8rem_minmax(6rem,1fr)_auto_auto]"
+          )
+        ]}>
           <div class="col-span-2 lg:col-span-1">
             <TaxonAutocomplete.taxon_autocomplete
               id={"taxon_search_#{@obs_form.index}"}
@@ -89,7 +96,7 @@ defmodule KjogviWeb.Live.My.Checklists.ObservationForm do
             <.compact_input field={@obs_form[:notes]} label="Notes" />
           </div>
 
-          <div class="lg:self-start">
+          <div :if={@preferences.record_heard_only} class="lg:self-start">
             <label
               for={@obs_form[:voice].id}
               class="block text-sm font-semibold leading-6 text-zinc-800 whitespace-nowrap"

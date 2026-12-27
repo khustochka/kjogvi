@@ -6,6 +6,7 @@ defmodule KjogviWeb.Live.My.Taxa.Show do
 
   use KjogviWeb, :live_view
 
+  alias Kjogvi.Accounts
   alias Kjogvi.Birding
   alias Kjogvi.Geo
   alias Ornitho.Schema.Book
@@ -31,6 +32,7 @@ defmodule KjogviWeb.Live.My.Taxa.Show do
       |> assign(:page_title, "#{taxon.name_en} · #{book.name}")
       |> assign(:book, book)
       |> assign(:taxon, taxon)
+      |> assign(:preferences, Accounts.get_user_preferences(user))
       |> assign(:first_record_id, Birding.first_taxon_observation_id(user, Taxon.key(taxon)))
     }
   end
@@ -106,8 +108,11 @@ defmodule KjogviWeb.Live.My.Taxa.Show do
         <span :if={observation.quantity} class="text-sm text-stone-500">
           × {observation.quantity}
         </span>
-        <span :if={observation.voice or observation.hidden} class="inline-flex gap-1">
-          <.observation_flags obs={observation} />
+        <span
+          :if={(@preferences.record_heard_only and observation.voice) or observation.hidden}
+          class="inline-flex gap-1"
+        >
+          <.observation_flags obs={observation} preferences={@preferences} />
         </span>
         <ul class="flex flex-wrap gap-1.5 text-xs" aria-label="Notes">
           <li

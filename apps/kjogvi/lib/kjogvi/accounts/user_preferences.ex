@@ -18,6 +18,8 @@ defmodule Kjogvi.Accounts.UserPreferences do
     field :record_motorless, :boolean, default: true
     # Same; eBird imports still record it.
     field :record_ebird_complete, :boolean, default: true
+    # Same, for the observation field `voice`.
+    field :record_heard_only, :boolean, default: true
 
     embeds_many :logbook_settings, LogbookSetting, on_replace: :delete
 
@@ -36,7 +38,7 @@ defmodule Kjogvi.Accounts.UserPreferences do
 
   def changeset(preferences, attrs) do
     preferences
-    |> cast(attrs, [:record_motorless, :record_ebird_complete])
+    |> cast(attrs, [:record_motorless, :record_ebird_complete, :record_heard_only])
     |> cast_embed(:logbook_settings)
   end
 end

@@ -350,4 +350,23 @@ defmodule KjogviWeb.Live.My.Checklists.IndexTest do
     assert has_element?(index_live, "#checklist-#{unlinked.id}")
     refute has_element?(index_live, "#checklist-#{unlinked.id}", "Incomplete")
   end
+
+  test "has no heard-only filter or flag when the user doesn't record it", %{
+    conn: conn,
+    user: user
+  } do
+    insert(:user_preferences, user: user, record_heard_only: false)
+    checklist = insert(:checklist, user: user)
+    {taxon, _} = Kjogvi.Factory.create_species_taxon_with_page()
+    taxon_key = Ornitho.Schema.Taxon.key(taxon)
+    heard = insert(:observation, checklist: checklist, taxon_key: taxon_key, voice: true)
+
+    # `voice=seen` would filter the observation out if it weren't ignored.
+    {:ok, index_live, _html} =
+      live(conn, ~p"/my/checklists?voice=seen&taxon_key=#{heard.taxon_key}")
+
+    refute has_element?(index_live, "[name='filter[voice]']")
+    assert has_element?(index_live, "#checklist-#{checklist.id}-obs-#{heard.id}")
+    refute has_element?(index_live, "[title='Heard only']")
+  end
 end

@@ -189,10 +189,15 @@ defmodule KjogviWeb.Live.My.Settings.PreferencesTest do
 
       assert has_element?(lv, "#preferences_record_motorless[checked]")
       assert has_element?(lv, "#preferences_record_ebird_complete[checked]")
+      assert has_element?(lv, "#preferences_record_heard_only[checked]")
 
       params = %{
         "user" => %{
-          "preferences" => %{"record_motorless" => "false", "record_ebird_complete" => "false"}
+          "preferences" => %{
+            "record_motorless" => "false",
+            "record_ebird_complete" => "false",
+            "record_heard_only" => "false"
+          }
         }
       }
 
@@ -202,8 +207,9 @@ defmodule KjogviWeb.Live.My.Settings.PreferencesTest do
       lv |> form("#settings_form", params) |> render_submit()
       refute has_element?(lv, "#preferences_record_motorless[checked]")
       refute has_element?(lv, "#preferences_record_ebird_complete[checked]")
+      refute has_element?(lv, "#preferences_record_heard_only[checked]")
 
-      assert %{record_motorless: false, record_ebird_complete: false} =
+      assert %{record_motorless: false, record_ebird_complete: false, record_heard_only: false} =
                Kjogvi.Accounts.get_user_preferences(user)
     end
   end

@@ -310,6 +310,7 @@ defmodule KjogviWeb.Live.My.Checklists.Form do
               obs={Enum.at(@checklist.observations, obs_form.index)}
               is_marked_for_deletion={MapSet.member?(@marked_for_deletion, obs_form.index)}
               current_user={@current_scope.current_user}
+              preferences={@preferences}
             />
           </.inputs_for>
         </div>

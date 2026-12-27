@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict i43keiQcHvMJAL2CvI8BbqrVpPTILKgwoxOExgJw2C5OMCLHkGuatYSXMcct1dN
+\restrict SElX7YPjydqtH3hyttFVMLi183dN2BKbezS1mnTUF8Su10I9xFibwZ21FGeyFcD
 
 -- Dumped from database version 18.7 (Debian 18.7-1.pgdg13+5)
 -- Dumped by pg_dump version 19.0
@@ -940,7 +940,8 @@ CREATE TABLE public.user_preferences (
     inserted_at timestamp without time zone NOT NULL,
     updated_at timestamp without time zone NOT NULL,
     record_motorless boolean DEFAULT true NOT NULL,
-    record_ebird_complete boolean DEFAULT true NOT NULL
+    record_ebird_complete boolean DEFAULT true NOT NULL,
+    record_heard_only boolean DEFAULT true NOT NULL
 );
 
 
@@ -2179,7 +2180,7 @@ ALTER TABLE ONLY public.users_tokens
 -- PostgreSQL database dump complete
 --
 
-\unrestrict i43keiQcHvMJAL2CvI8BbqrVpPTILKgwoxOExgJw2C5OMCLHkGuatYSXMcct1dN
+\unrestrict SElX7YPjydqtH3hyttFVMLi183dN2BKbezS1mnTUF8Su10I9xFibwZ21FGeyFcD
 
 INSERT INTO public."schema_migrations" (version) VALUES (20231216191458);
 INSERT INTO public."schema_migrations" (version) VALUES (20231224012458);
@@ -2241,3 +2242,4 @@ INSERT INTO public."schema_migrations" (version) VALUES (20261204024024);
 INSERT INTO public."schema_migrations" (version) VALUES (20261207041752);
 INSERT INTO public."schema_migrations" (version) VALUES (20261207042307);
 INSERT INTO public."schema_migrations" (version) VALUES (20261227050049);
+INSERT INTO public."schema_migrations" (version) VALUES (20261227050933);

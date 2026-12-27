@@ -62,6 +62,15 @@ defmodule KjogviWeb.Live.My.Settings.Preferences do
                 label="Record eBird completeness"
               />
             </li>
+            <li>
+              <CoreComponents.input
+                type="checkbox"
+                id="preferences_record_heard_only"
+                name="user[preferences][record_heard_only]"
+                value={@preferences.record_heard_only}
+                label="Record heard only observations"
+              />
+            </li>
           </ul>
         </section>
 

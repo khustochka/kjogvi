@@ -153,4 +153,20 @@ defmodule KjogviWeb.Live.My.Taxa.ShowTest do
 
     assert has_element?(lv, "#observation-#{first.id}", "First record")
   end
+
+  test "hides the heard-only flag when the user doesn't record it", %{
+    conn: conn,
+    user: user,
+    book: book,
+    species: species
+  } do
+    insert(:user_preferences, user: user, record_heard_only: false)
+    checklist = insert(:checklist, user: user)
+    obs = insert(:observation, checklist: checklist, taxon_key: Taxon.key(species), voice: true)
+
+    {:ok, lv, _html} = live(conn, taxon_path(book, species))
+
+    assert has_element?(lv, "#observation-#{obs.id}")
+    refute has_element?(lv, "#observation-#{obs.id} [title='Heard only']")
+  end
 end

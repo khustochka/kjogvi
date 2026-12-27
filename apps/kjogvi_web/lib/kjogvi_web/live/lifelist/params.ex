@@ -4,6 +4,7 @@ defmodule KjogviWeb.Live.Lifelist.Params do
   """
 
   alias Kjogvi.Accounts
+  alias Kjogvi.Accounts.UserPreferences
   alias Kjogvi.Birding
   alias Kjogvi.Scope
 
@@ -23,13 +24,14 @@ defmodule KjogviWeb.Live.Lifelist.Params do
   end
 
   @doc """
-  Whether the lifelist can be filtered by motorless: not when its owner doesn't
-  record it, in which case the `motorless` param is ignored.
+  Preferences of the lifelist's owner; the defaults for an aggregate lifelist.
+  Filters by a field the owner doesn't record are unavailable, and their params
+  are ignored.
   """
-  def motorless_filter?(scope) do
+  def preferences(scope) do
     case Scope.subject_user(scope) do
-      nil -> true
-      user -> Accounts.get_user_preferences(user).record_motorless
+      nil -> UserPreferences.default()
+      user -> Accounts.get_user_preferences(user)
     end
   end
 
@@ -68,15 +70,15 @@ defmodule KjogviWeb.Live.Lifelist.Params do
   end
 
   defp add_param(acc, {"motorless", motorless}, scope) do
-    if motorless == "true" and motorless_filter?(scope) do
+    if motorless == "true" and preferences(scope).record_motorless do
       add_success(acc, {:motorless, true})
     else
       acc
     end
   end
 
-  defp add_param(acc, {"exclude_heard_only", exclude_heard_only}, _scope) do
-    if exclude_heard_only == "true" do
+  defp add_param(acc, {"exclude_heard_only", exclude_heard_only}, scope) do
+    if exclude_heard_only == "true" and preferences(scope).record_heard_only do
       add_success(acc, {:exclude_heard_only, true})
     else
       acc

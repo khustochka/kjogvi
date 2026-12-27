@@ -358,10 +358,13 @@ defmodule Kjogvi.Birdnik do
   end
 
   defp do_import(user, external_checklist, {:ok, data}) do
-    %{record_motorless: record_motorless} = Accounts.get_user_preferences(user)
+    opts =
+      user
+      |> Accounts.get_user_preferences()
+      |> Map.take([:record_motorless, :record_heard_only])
+      |> Keyword.new()
 
-    with {:ok, attrs, user_location_attrs} <-
-           convert(external_checklist, data, record_motorless: record_motorless),
+    with {:ok, attrs, user_location_attrs} <- convert(external_checklist, data, opts),
          {:ok, attrs} <- resolve_taxa(user, attrs),
          {:ok, {checklist, external_checklist}} <-
            insert_checklist(user, external_checklist, attrs, user_location_attrs) do

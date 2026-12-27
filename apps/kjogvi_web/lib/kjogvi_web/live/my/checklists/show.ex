@@ -208,8 +208,11 @@ defmodule KjogviWeb.Live.My.Checklists.Show do
           <:col :let={obs} label="id">{obs.id}</:col>
           <:col :let={obs} label="Quantity">
             {obs.quantity}
-            <span :if={obs.voice or obs.hidden} class="pl-2 inline-flex gap-1">
-              <.observation_flags obs={obs} />
+            <span
+              :if={(@preferences.record_heard_only and obs.voice) or obs.hidden}
+              class="pl-2 inline-flex gap-1"
+            >
+              <.observation_flags obs={obs} preferences={@preferences} />
             </span>
           </:col>
           <:col :let={obs} label="Taxon">

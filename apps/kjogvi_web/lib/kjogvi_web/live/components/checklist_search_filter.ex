@@ -33,6 +33,7 @@ defmodule KjogviWeb.Live.Components.ChecklistSearchFilter do
   attr :filter, Filter, required: true
   attr :user, :map, required: true
   attr :scope, Kjogvi.Scope, required: true
+  attr :preferences, :map, required: true
 
   attr :taxon_label, :string,
     default: "",
@@ -141,7 +142,7 @@ defmodule KjogviWeb.Live.Components.ChecklistSearchFilter do
 
         <%!-- Voice + hidden --%>
         <div class="flex flex-col gap-3 lg:row-start-1 lg:col-start-4">
-          <fieldset>
+          <fieldset :if={@preferences.record_heard_only}>
             <legend class="block text-sm font-medium font-header leading-6 text-indigo-900">
               Observations
             </legend>
@@ -161,7 +162,10 @@ defmodule KjogviWeb.Live.Components.ChecklistSearchFilter do
             </ul>
           </fieldset>
 
-          <label class="flex items-center gap-2 border-t border-indigo-200 pt-3 text-sm text-indigo-900">
+          <label class={[
+            "flex items-center gap-2 text-sm text-indigo-900",
+            @preferences.record_heard_only && "border-t border-indigo-200 pt-3"
+          ]}>
             <input type="hidden" name="filter[hidden]" value="false" />
             <input
               type="checkbox"

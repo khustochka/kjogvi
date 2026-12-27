@@ -90,6 +90,13 @@ defmodule Kjogvi.Birdnik.ChecklistConverterTest do
              ChecklistConverter.checklist_attrs("S1", data, record_motorless: false)
   end
 
+  test "keeps heard-only comments as they are when heard only is not recorded" do
+    data = %{@data | "observations" => [%{"name" => "Mallard", "comments" => "V"}]}
+
+    assert %{observations: [%{voice: false, notes: "V"}]} =
+             ChecklistConverter.checklist_attrs("S1", data, record_heard_only: false)
+  end
+
   test "marks voice observations and strips the V marker" do
     assert %{voice: true, notes: nil} = observation(%{"comments" => "V"})
     assert %{voice: true, notes: "Heard only"} = observation(%{"comments" => "Heard only"})

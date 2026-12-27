@@ -12,7 +12,8 @@ defmodule Kjogvi.Birdnik.ChecklistConverter do
   Conventions carried over from Quails:
 
     * an observation commented "V", "heard" or "Heard only…" is marked `voice`,
-      and a comment of just "V" is dropped from its notes;
+      and a comment of just "V" is dropped from its notes. With
+      `record_heard_only: false`, such comments are kept as they are;
     * checklist notes starting with the word "ML" mark the checklist
       `motorless`, and notes consisting of just "ML" are dropped. With
       `record_motorless: false`, such notes are kept as they are.
@@ -43,6 +44,7 @@ defmodule Kjogvi.Birdnik.ChecklistConverter do
       |> motorless_and_notes(Keyword.get(opts, :record_motorless, true))
 
     {effort_type, effort_name} = effort(data["protocol"])
+    record_heard_only = Keyword.get(opts, :record_heard_only, true)
 
     %{
       ebird_id: external_id,
@@ -58,7 +60,8 @@ defmodule Kjogvi.Birdnik.ChecklistConverter do
       notes: notes,
       motorless: motorless,
       import_source: :ebird,
-      observations: Enum.map(data["observations"] || [], &observation_attrs/1)
+      observations:
+        Enum.map(data["observations"] || [], &observation_attrs(&1, record_heard_only))
     }
   end
 
@@ -67,9 +70,9 @@ defmodule Kjogvi.Birdnik.ChecklistConverter do
   defp motorless_and_notes("ML", true), do: {true, nil}
   defp motorless_and_notes(notes, true), do: {Regex.match?(~r/\AML\b/, notes), notes}
 
-  defp observation_attrs(obs) do
+  defp observation_attrs(obs, record_heard_only) do
     notes = blank_to_nil(obs["comments"])
-    voice = voice?(notes)
+    voice = record_heard_only and voice?(notes)
 
     %{
       taxon: %{name: String.trim(obs["name"] || ""), code: obs["species_code"]},

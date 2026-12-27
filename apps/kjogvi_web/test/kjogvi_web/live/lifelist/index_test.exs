@@ -785,4 +785,39 @@ defmodule KjogviWeb.Live.Lifelist.IndexTest do
       assert has_element?(view, "a[role=switch][aria-label='Motorless only']")
     end
   end
+
+  describe "when the user doesn't record heard only" do
+    setup %{user: user} do
+      {taxon, _} = Factory.create_species_taxon_with_page()
+
+      insert(:observation,
+        checklist: insert(:checklist, user: user),
+        taxon_key: Ornitho.Schema.Taxon.key(taxon),
+        voice: true
+      )
+
+      :ok
+    end
+
+    test "their lifelist has no heard-only filter and ignores the param", %{
+      conn: conn,
+      user: user
+    } do
+      insert(:user_preferences, user: user, record_heard_only: false)
+
+      {:ok, view, html} = live(conn, ~p"/users/#{user.nickname}/lifelist?exclude_heard_only=true")
+
+      refute has_element?(view, "a[role=switch][aria-label='Exclude heard only']")
+      assert has_element?(view, "a[role=switch][aria-label='Motorless only']")
+      assert get_number_of_species(html) == 1
+    end
+
+    test "no toggles are left when motorless isn't recorded either", %{conn: conn, user: user} do
+      insert(:user_preferences, user: user, record_heard_only: false, record_motorless: false)
+
+      {:ok, view, _html} = live(conn, ~p"/users/#{user.nickname}/lifelist")
+
+      refute has_element?(view, "#lifelist-toggles")
+    end
+  end
 end

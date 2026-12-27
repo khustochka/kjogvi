@@ -227,6 +227,7 @@ defmodule KjogviWeb.BirdingComponents do
       <.checklist_observations
         :if={checklist_has_loaded_observations?(@checklist)}
         checklist={@checklist}
+        preferences={@preferences}
       />
     </li>
     """
@@ -240,6 +241,7 @@ defmodule KjogviWeb.BirdingComponents do
   muted "No observations" line is shown instead.
   """
   attr :checklist, :map, required: true
+  attr :preferences, :map, required: true, doc: "the owner's `UserPreferences`"
 
   def checklist_observations(assigns) do
     ~H"""
@@ -263,7 +265,7 @@ defmodule KjogviWeb.BirdingComponents do
           <span class="min-w-0 wrap-break-words">
             <.observation_taxon_name obs={obs} />
           </span>
-          <.observation_flags obs={obs} />
+          <.observation_flags obs={obs} preferences={@preferences} />
           <span class="ml-auto shrink-0 pl-2 font-mono text-xs text-stone-400" title="Observation ID">
             #{obs.id}
           </span>
@@ -299,11 +301,12 @@ defmodule KjogviWeb.BirdingComponents do
   Heard-only and hidden markers for an observation.
   """
   attr :obs, :map, required: true
+  attr :preferences, :map, required: true, doc: "the owner's `UserPreferences`"
 
   def observation_flags(assigns) do
     ~H"""
     <span
-      :if={@obs.voice}
+      :if={@preferences.record_heard_only and @obs.voice}
       title="Heard only"
       class="inline-flex shrink-0 items-center rounded-full bg-teal-100 p-1 text-teal-700 ring-1 ring-inset ring-teal-300"
     >

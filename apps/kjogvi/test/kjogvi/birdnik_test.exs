@@ -441,9 +441,15 @@ defmodule Kjogvi.BirdnikTest do
       assert_received {:birdnik, :checklist_updated, %{status: :imported}}
     end
 
-    test "records completeness but not motorless when the user records neither" do
+    test "records completeness but not motorless or heard only when the user records none" do
       {user, _mallard_key} = user_with_book()
-      insert(:user_preferences, user: user, record_motorless: false, record_ebird_complete: false)
+
+      insert(:user_preferences,
+        user: user,
+        record_motorless: false,
+        record_ebird_complete: false,
+        record_heard_only: false
+      )
 
       external =
         insert(:external_checklist,
@@ -456,6 +462,8 @@ defmodule Kjogvi.BirdnikTest do
 
       assert {:ok, checklist} = Birdnik.import_checklist(user, external.external_id, {:ok, data})
       assert %{ebird_complete: true, motorless: false, notes: "ML"} = checklist
+
+      assert [%{voice: false, notes: "V"}] = Repo.preload(checklist, :observations).observations
     end
 
     test "remembers the picked location for the eBird location" do

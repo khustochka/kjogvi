@@ -303,4 +303,19 @@ defmodule KjogviWeb.Live.My.Checklists.ShowTest do
     {:ok, show_live, _html} = live(conn, ~p"/my/checklists/#{unlinked.id}")
     refute has_element?(show_live, "[title='eBird checklist complete']")
   end
+
+  test "hides the heard-only flag when the user doesn't record it", %{conn: conn, user: user} do
+    checklist = insert(:checklist, user: user)
+    {taxon, _} = Kjogvi.Factory.create_species_taxon_with_page()
+    taxon_key = Ornitho.Schema.Taxon.key(taxon)
+    insert(:observation, checklist: checklist, taxon_key: taxon_key, voice: true)
+
+    {:ok, show_live, _html} = live(conn, ~p"/my/checklists/#{checklist.id}")
+    assert has_element?(show_live, "[title='Heard only']")
+
+    insert(:user_preferences, user: user, record_heard_only: false)
+
+    {:ok, show_live, _html} = live(conn, ~p"/my/checklists/#{checklist.id}")
+    refute has_element?(show_live, "[title='Heard only']")
+  end
 end
