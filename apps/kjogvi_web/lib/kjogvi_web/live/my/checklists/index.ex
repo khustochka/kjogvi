@@ -3,6 +3,7 @@ defmodule KjogviWeb.Live.My.Checklists.Index do
 
   use KjogviWeb, :live_view
 
+  alias Kjogvi.Accounts
   alias Kjogvi.Birding
   alias Kjogvi.Birding.ChecklistSearch.Filter
   alias KjogviWeb.Live.Components.ChecklistSearchFilter
@@ -13,7 +14,12 @@ defmodule KjogviWeb.Live.My.Checklists.Index do
   def mount(_params, _session, socket) do
     {
       :ok,
-      assign(socket, :page_title, "Checklists")
+      socket
+      |> assign(:page_title, "Checklists")
+      |> assign(
+        :preferences,
+        Accounts.get_user_preferences(socket.assigns.current_scope.current_user)
+      )
     }
   end
 
@@ -176,7 +182,12 @@ defmodule KjogviWeb.Live.My.Checklists.Index do
       anchor="checklists-pagination-top"
     />
 
-    <.checklist_list id="checklists" checklists={@checklists} on_delete="delete" />
+    <.checklist_list
+      id="checklists"
+      checklists={@checklists}
+      preferences={@preferences}
+      on_delete="delete"
+    />
 
     <.pagination
       id="checklists-pagination"

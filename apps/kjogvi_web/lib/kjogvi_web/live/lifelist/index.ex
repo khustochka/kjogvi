@@ -16,6 +16,7 @@ defmodule KjogviWeb.Live.Lifelist.Index do
 
   alias KjogviWeb.DateHelper
   alias KjogviWeb.Live.Lifelist.Grouping
+  alias KjogviWeb.Live.Lifelist.Params
   alias KjogviWeb.Live.Lifelist.Presenter
 
   import KjogviWeb.Live.Lifelist.Components
@@ -87,14 +88,16 @@ defmodule KjogviWeb.Live.Lifelist.Index do
 
     # Book lifelists cover every observation, so the book doesn't change the years.
     socket =
-      assign_new(socket, :all_years, fn ->
+      socket
+      |> assign_new(:all_years, fn ->
         Lifelist.years(scope, book: assigns.book) |> Enum.reverse()
       end)
+      |> assign_new(:motorless_filter?, fn -> Params.motorless_filter?(scope) end)
 
     assigns = socket.assigns
 
     filter =
-      KjogviWeb.Live.Lifelist.Params.to_filter(scope, params)
+      Params.to_filter(scope, params)
       |> case do
         {:ok, filter} -> with_book(filter, assigns.book)
         {:error, _} -> raise KjogviWeb.NotFoundError
@@ -409,7 +412,7 @@ defmodule KjogviWeb.Live.Lifelist.Index do
                     on_action="Include"
                   />
                 </li>
-                <li>
+                <li :if={@motorless_filter?}>
                   <.toggle_switch
                     enabled={@filter.motorless}
                     href={lifelist_path(@current_scope, %{@filter | motorless: !@filter.motorless})}

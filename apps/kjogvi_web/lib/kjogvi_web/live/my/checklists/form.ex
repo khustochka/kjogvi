@@ -12,6 +12,7 @@ defmodule KjogviWeb.Live.My.Checklists.Form do
 
   use KjogviWeb, :live_view
 
+  alias Kjogvi.Accounts
   alias Kjogvi.Birding
   alias Kjogvi.Geo
   alias Kjogvi.Geo.Location
@@ -28,6 +29,10 @@ defmodule KjogviWeb.Live.My.Checklists.Form do
       |> assign(:marked_for_deletion, MapSet.new())
       |> assign(:container_class, "max-w-7xl")
       |> assign(:effort_types, effort_type_options())
+      |> assign(
+        :preferences,
+        Accounts.get_user_preferences(socket.assigns.current_scope.current_user)
+      )
     }
   end
 
@@ -201,7 +206,7 @@ defmodule KjogviWeb.Live.My.Checklists.Form do
                 }
               />
             </div>
-            <div class="sm:pt-7">
+            <div :if={@preferences.record_motorless} class="sm:pt-7">
               <CoreComponents.input type="checkbox" field={@form[:motorless]} label="Motorless" />
             </div>
           </div>
@@ -243,7 +248,7 @@ defmodule KjogviWeb.Live.My.Checklists.Form do
                 step="0.1"
               />
 
-              <fieldset>
+              <fieldset :if={@preferences.record_ebird_complete} id="checklist-ebird-complete">
                 <legend class="block text-sm font-medium font-header leading-6 text-zinc-800">
                   eBird Complete
                 </legend>

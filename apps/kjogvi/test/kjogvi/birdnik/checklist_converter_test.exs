@@ -83,6 +83,13 @@ defmodule Kjogvi.Birdnik.ChecklistConverterTest do
     assert %{motorless: false} = convert(%{"notes" => "ml"})
   end
 
+  test "keeps ML notes as they are when motorless is not recorded" do
+    data = Map.put(@data, "notes", "ML")
+
+    assert %{motorless: false, notes: "ML"} =
+             ChecklistConverter.checklist_attrs("S1", data, record_motorless: false)
+  end
+
   test "marks voice observations and strips the V marker" do
     assert %{voice: true, notes: nil} = observation(%{"comments" => "V"})
     assert %{voice: true, notes: "Heard only"} = observation(%{"comments" => "Heard only"})

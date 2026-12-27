@@ -26,6 +26,7 @@ defmodule Kjogvi.Birdnik do
 
   require Logger
 
+  alias Kjogvi.Accounts
   alias Kjogvi.Birding
   alias Kjogvi.Birding.Checklist
   alias Kjogvi.Birdnik.ChecklistConverter
@@ -357,7 +358,10 @@ defmodule Kjogvi.Birdnik do
   end
 
   defp do_import(user, external_checklist, {:ok, data}) do
-    with {:ok, attrs, user_location_attrs} <- convert(external_checklist, data),
+    %{record_motorless: record_motorless} = Accounts.get_user_preferences(user)
+
+    with {:ok, attrs, user_location_attrs} <-
+           convert(external_checklist, data, record_motorless: record_motorless),
          {:ok, attrs} <- resolve_taxa(user, attrs),
          {:ok, {checklist, external_checklist}} <-
            insert_checklist(user, external_checklist, attrs, user_location_attrs) do
@@ -371,10 +375,10 @@ defmodule Kjogvi.Birdnik do
 
   # The conversion is pure, so anything it raises means data of an unexpected
   # shape; the raw error is only logged.
-  defp convert(external_checklist, data) do
+  defp convert(external_checklist, data, opts) do
     attrs =
       external_checklist.external_id
-      |> ChecklistConverter.checklist_attrs(data)
+      |> ChecklistConverter.checklist_attrs(data, opts)
       |> Map.put(:location_id, external_checklist.location_id)
 
     {:ok, attrs, ChecklistConverter.user_location_attrs(data)}

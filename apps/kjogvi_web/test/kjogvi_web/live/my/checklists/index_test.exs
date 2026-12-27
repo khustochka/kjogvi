@@ -333,4 +333,21 @@ defmodule KjogviWeb.Live.My.Checklists.IndexTest do
       assert has_element?(index_live, "#checklist-#{checklist.id}")
     end
   end
+
+  test "hides motorless and completeness when the user doesn't record them", %{
+    conn: conn,
+    user: user
+  } do
+    insert(:user_preferences, user: user, record_motorless: false, record_ebird_complete: false)
+    linked = insert(:checklist, user: user, ebird_id: "S1", ebird_complete: true, motorless: true)
+    unlinked = insert(:checklist, user: user, ebird_id: nil, ebird_complete: false)
+
+    {:ok, index_live, _html} = live(conn, ~p"/my/checklists")
+
+    assert has_element?(index_live, "#checklist-#{linked.id}")
+    refute has_element?(index_live, "#checklist-#{linked.id} [title='Motorless']")
+    refute has_element?(index_live, "#checklist-#{linked.id} [title^='eBird checklist complete']")
+    assert has_element?(index_live, "#checklist-#{unlinked.id}")
+    refute has_element?(index_live, "#checklist-#{unlinked.id}", "Incomplete")
+  end
 end

@@ -35,6 +35,36 @@ defmodule KjogviWeb.Live.My.Settings.Preferences do
         phx-change="validate_settings"
         phx-submit="update_settings"
       >
+        <section id="checklist-settings" class="mt-8 scroll-mt-4">
+          <h3 class="text-xl font-header font-semibold leading-none text-zinc-500">
+            Checklist settings
+          </h3>
+          <p class="mt-4 mb-3 text-sm text-zinc-500">
+            Options you turn off are hidden from forms, checklists and lifelists. Values already
+            recorded are kept, and eBird completeness is still saved when you import from eBird.
+          </p>
+          <ul class="space-y-2">
+            <li>
+              <CoreComponents.input
+                type="checkbox"
+                id="preferences_record_motorless"
+                name="user[preferences][record_motorless]"
+                value={@preferences.record_motorless}
+                label="Record motorless"
+              />
+            </li>
+            <li>
+              <CoreComponents.input
+                type="checkbox"
+                id="preferences_record_ebird_complete"
+                name="user[preferences][record_ebird_complete]"
+                value={@preferences.record_ebird_complete}
+                label="Record eBird completeness"
+              />
+            </li>
+          </ul>
+        </section>
+
         <div class="mt-8 space-y-8 bg-white">
           <h3
             id="logbook-settings"
@@ -139,6 +169,7 @@ defmodule KjogviWeb.Live.My.Settings.Preferences do
       |> assign(:user, user)
       |> assign(:default_book, Accounts.default_book(user))
       |> assign(:settings_form, to_form(settings_changeset))
+      |> assign(:preferences, preferences)
       |> assign(:logbook_location_rows, logbook_location_rows)
 
     {:ok, socket}
@@ -150,20 +181,18 @@ defmodule KjogviWeb.Live.My.Settings.Preferences do
       |> Accounts.User.preferences_changeset(user_params)
       |> Map.put(:action, :validate)
 
-    # Rebuild the logbook rows from the in-progress edits (not the saved settings)
-    # so the checkboxes reflect what was just clicked; otherwise `checked={row.life}`
-    # snaps back to the stored value on every change.
-    logbook_settings =
-      changeset
-      |> Ecto.Changeset.apply_changes()
-      |> edited_logbook_settings()
+    # Render from the in-progress edits (not the saved settings) so the checkboxes
+    # reflect what was just clicked; otherwise they snap back to the stored value
+    # on every change.
+    %{preferences: preferences} = Ecto.Changeset.apply_changes(changeset)
 
     {:noreply,
      socket
      |> assign(:settings_form, to_form(changeset))
+     |> assign(:preferences, preferences)
      |> assign(
        :logbook_location_rows,
-       build_logbook_location_rows(socket.assigns.current_scope, logbook_settings)
+       build_logbook_location_rows(socket.assigns.current_scope, preferences.logbook_settings)
      )}
   end
 
@@ -182,6 +211,7 @@ defmodule KjogviWeb.Live.My.Settings.Preferences do
           |> assign(:current_scope, scope)
           |> assign(:user, user)
           |> assign(:settings_form, settings_form)
+          |> assign(:preferences, preferences)
           |> assign(
             :logbook_location_rows,
             build_logbook_location_rows(scope, preferences.logbook_settings)
@@ -193,11 +223,6 @@ defmodule KjogviWeb.Live.My.Settings.Preferences do
         {:noreply, assign(socket, settings_form: to_form(Map.put(changeset, :action, :insert)))}
     end
   end
-
-  # Reads logbook settings off the edited user's preferences assoc, which is
-  # absent until the form first touches it.
-  defp edited_logbook_settings(%{preferences: %{logbook_settings: settings}}), do: settings
-  defp edited_logbook_settings(_user), do: []
 
   # Build the list of rows for the logbook settings table.
   # World + the countries/regions the user has observations in + any location

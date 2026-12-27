@@ -2,9 +2,9 @@
 -- PostgreSQL database dump
 --
 
-\restrict Cs6lZhg9P6RWwJLEX1dFuZe8a5mJOWDyZbJHkKfLNrZQjo4MI4708EeYuA9W7f6
+\restrict i43keiQcHvMJAL2CvI8BbqrVpPTILKgwoxOExgJw2C5OMCLHkGuatYSXMcct1dN
 
--- Dumped from database version 18.3 (Debian 18.3-1.pgdg13+1)
+-- Dumped from database version 18.7 (Debian 18.7-1.pgdg13+5)
 -- Dumped by pg_dump version 19.0
 
 SET statement_timeout = 0;
@@ -938,7 +938,9 @@ CREATE TABLE public.user_preferences (
     user_id bigint NOT NULL,
     logbook_settings jsonb DEFAULT '[]'::jsonb,
     inserted_at timestamp without time zone NOT NULL,
-    updated_at timestamp without time zone NOT NULL
+    updated_at timestamp without time zone NOT NULL,
+    record_motorless boolean DEFAULT true NOT NULL,
+    record_ebird_complete boolean DEFAULT true NOT NULL
 );
 
 
@@ -2177,7 +2179,7 @@ ALTER TABLE ONLY public.users_tokens
 -- PostgreSQL database dump complete
 --
 
-\unrestrict Cs6lZhg9P6RWwJLEX1dFuZe8a5mJOWDyZbJHkKfLNrZQjo4MI4708EeYuA9W7f6
+\unrestrict i43keiQcHvMJAL2CvI8BbqrVpPTILKgwoxOExgJw2C5OMCLHkGuatYSXMcct1dN
 
 INSERT INTO public."schema_migrations" (version) VALUES (20231216191458);
 INSERT INTO public."schema_migrations" (version) VALUES (20231224012458);
@@ -2238,3 +2240,4 @@ INSERT INTO public."schema_migrations" (version) VALUES (20261203220242);
 INSERT INTO public."schema_migrations" (version) VALUES (20261204024024);
 INSERT INTO public."schema_migrations" (version) VALUES (20261207041752);
 INSERT INTO public."schema_migrations" (version) VALUES (20261207042307);
+INSERT INTO public."schema_migrations" (version) VALUES (20261227050049);

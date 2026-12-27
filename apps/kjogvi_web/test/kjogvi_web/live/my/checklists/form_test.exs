@@ -1174,4 +1174,31 @@ defmodule KjogviWeb.Live.My.Checklists.FormTest do
       assert checklists != []
     end
   end
+
+  describe "with motorless and completeness not recorded" do
+    setup do
+      user = AccountsFixtures.user_fixture()
+      insert(:user_preferences, user: user, record_motorless: false, record_ebird_complete: false)
+      {:ok, conn: conn_for_user(user), user: user}
+    end
+
+    test "hides the fields on a new checklist", %{conn: conn} do
+      {:ok, lv, _html} = live(conn, "/my/checklists/new")
+
+      assert has_element?(lv, "#checklist-form")
+      refute has_element?(lv, "[name='checklist[motorless]']")
+      refute has_element?(lv, "[name='checklist[ebird_complete]']")
+    end
+
+    test "editing keeps the stored values", %{conn: conn, user: user} do
+      checklist = insert(:checklist, user: user, motorless: true, ebird_complete: true)
+      {:ok, lv, _html} = live(conn, "/my/checklists/#{checklist.id}/edit")
+
+      lv |> form("#checklist-form", checklist: %{weather: "Windy"}) |> render_change()
+      lv |> form("#checklist-form", checklist: %{weather: "Windy"}) |> render_submit()
+
+      assert %{weather: "Windy", motorless: true, ebird_complete: true} =
+               Kjogvi.Repo.reload!(checklist)
+    end
+  end
 end

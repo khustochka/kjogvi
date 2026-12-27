@@ -50,6 +50,10 @@ defmodule KjogviWeb.BirdingComponents do
   attr :id, :string, required: true
   attr :checklists, :list, required: true
 
+  attr :preferences, :map,
+    required: true,
+    doc: "the owner's `UserPreferences`; passed through to each panel"
+
   attr :on_delete, :string,
     default: nil,
     doc: "phx event name to trigger checklist deletion; passed through to each panel"
@@ -57,7 +61,12 @@ defmodule KjogviWeb.BirdingComponents do
   def checklist_list(assigns) do
     ~H"""
     <ul id={@id} role="list" class="flex flex-col gap-3">
-      <.checklist_panel :for={checklist <- @checklists} checklist={checklist} on_delete={@on_delete} />
+      <.checklist_panel
+        :for={checklist <- @checklists}
+        checklist={checklist}
+        preferences={@preferences}
+        on_delete={@on_delete}
+      />
     </ul>
     """
   end
@@ -70,6 +79,10 @@ defmodule KjogviWeb.BirdingComponents do
   Provides links to view, edit and (when present) the eBird checklist.
   """
   attr :checklist, :map, required: true
+
+  attr :preferences, :map,
+    required: true,
+    doc: "the owner's `UserPreferences`, deciding which optional fields are shown"
 
   attr :on_delete, :string,
     default: nil,
@@ -179,7 +192,7 @@ defmodule KjogviWeb.BirdingComponents do
             <span class="sr-only">Observers:</span>
             {@checklist.observers}
           </li>
-          <li :if={@checklist.motorless} title="Motorless">
+          <li :if={@preferences.record_motorless and @checklist.motorless} title="Motorless">
             <span class="inline-flex items-center gap-1 rounded-md bg-forest-50 px-1.5 py-0.5 text-sm font-medium text-forest-600">
               <.icon name="car-slash" class="h-4 w-4" /> Motorless
             </span>
@@ -190,10 +203,14 @@ defmodule KjogviWeb.BirdingComponents do
         <div class="flex shrink-0 items-center gap-4">
           <span :if={@checklist.ebird_id} class="inline-flex items-center gap-1">
             <.ebird_link ebird_id={@checklist.ebird_id} class="text-base" />
-            <.ebird_completeness_badge ebird_complete={@checklist.ebird_complete} short />
+            <.ebird_completeness_badge
+              :if={@preferences.record_ebird_complete}
+              ebird_complete={@checklist.ebird_complete}
+              short
+            />
           </span>
           <.ebird_completeness_badge
-            :if={!@checklist.ebird_id && not is_nil(@checklist.ebird_complete)}
+            :if={@preferences.record_ebird_complete and is_nil(@checklist.ebird_id)}
             ebird_complete={@checklist.ebird_complete}
           />
           <.link

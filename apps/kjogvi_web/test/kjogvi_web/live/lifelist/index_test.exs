@@ -761,4 +761,28 @@ defmodule KjogviWeb.Live.Lifelist.IndexTest do
       assert ~p"/community/lifelist/2023" in links
     end
   end
+
+  describe "when the user doesn't record motorless" do
+    setup %{user: user} do
+      insert(:user_preferences, user: user, record_motorless: false)
+
+      {taxon, _} = Factory.create_species_taxon_with_page()
+      checklist = insert(:checklist, user: user, motorless: false)
+      insert(:observation, checklist: checklist, taxon_key: Ornitho.Schema.Taxon.key(taxon))
+      :ok
+    end
+
+    test "their lifelist has no motorless filter and ignores the param", %{conn: conn, user: user} do
+      {:ok, view, html} = live(conn, ~p"/users/#{user.nickname}/lifelist?motorless=true")
+
+      refute has_element?(view, "a[role=switch][aria-label='Motorless only']")
+      assert get_number_of_species(html) == 1
+    end
+
+    test "the community lifelist keeps the filter", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/community/lifelist")
+
+      assert has_element?(view, "a[role=switch][aria-label='Motorless only']")
+    end
+  end
 end

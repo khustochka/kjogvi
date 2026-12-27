@@ -1,6 +1,6 @@
 defmodule Kjogvi.Accounts.UserPreferences do
   @moduledoc """
-  Behavioral per-user settings: logbook settings.
+  Behavioral per-user settings.
 
   A row is created lazily on the first preferences save; users without one are
   represented by a default struct (see `Kjogvi.Accounts.get_user_preferences/1`).
@@ -14,6 +14,11 @@ defmodule Kjogvi.Accounts.UserPreferences do
   @type t :: %__MODULE__{}
 
   schema "user_preferences" do
+    # When off, the checklist field is hidden from the user's forms and pages.
+    field :record_motorless, :boolean, default: true
+    # Same; eBird imports still record it.
+    field :record_ebird_complete, :boolean, default: true
+
     embeds_many :logbook_settings, LogbookSetting, on_replace: :delete
 
     belongs_to :user, Kjogvi.Accounts.User
@@ -31,7 +36,7 @@ defmodule Kjogvi.Accounts.UserPreferences do
 
   def changeset(preferences, attrs) do
     preferences
-    |> cast(attrs, [])
+    |> cast(attrs, [:record_motorless, :record_ebird_complete])
     |> cast_embed(:logbook_settings)
   end
 end

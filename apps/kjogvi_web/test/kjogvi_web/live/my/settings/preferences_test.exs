@@ -181,4 +181,30 @@ defmodule KjogviWeb.Live.My.Settings.PreferencesTest do
       assert setting.year == false
     end
   end
+
+  describe "checklist settings" do
+    test "are on by default and can be turned off", %{conn: conn} do
+      user = user_fixture()
+      {:ok, lv, _html} = conn |> login_user(user) |> live(~p"/my/settings/preferences")
+
+      assert has_element?(lv, "#preferences_record_motorless[checked]")
+      assert has_element?(lv, "#preferences_record_ebird_complete[checked]")
+
+      params = %{
+        "user" => %{
+          "preferences" => %{"record_motorless" => "false", "record_ebird_complete" => "false"}
+        }
+      }
+
+      lv |> form("#settings_form", params) |> render_change()
+      refute has_element?(lv, "#preferences_record_motorless[checked]")
+
+      lv |> form("#settings_form", params) |> render_submit()
+      refute has_element?(lv, "#preferences_record_motorless[checked]")
+      refute has_element?(lv, "#preferences_record_ebird_complete[checked]")
+
+      assert %{record_motorless: false, record_ebird_complete: false} =
+               Kjogvi.Accounts.get_user_preferences(user)
+    end
+  end
 end

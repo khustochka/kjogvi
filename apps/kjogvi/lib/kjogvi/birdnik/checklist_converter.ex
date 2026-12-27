@@ -14,7 +14,8 @@ defmodule Kjogvi.Birdnik.ChecklistConverter do
     * an observation commented "V", "heard" or "Heard only…" is marked `voice`,
       and a comment of just "V" is dropped from its notes;
     * checklist notes starting with the word "ML" mark the checklist
-      `motorless`, and notes consisting of just "ML" are dropped.
+      `motorless`, and notes consisting of just "ML" are dropped. With
+      `record_motorless: false`, such notes are kept as they are.
   """
 
   @effort_by_protocol %{
@@ -35,8 +36,12 @@ defmodule Kjogvi.Birdnik.ChecklistConverter do
     end
   end
 
-  def checklist_attrs(external_id, data) do
-    notes = blank_to_nil(data["notes"])
+  def checklist_attrs(external_id, data, opts \\ []) do
+    {motorless, notes} =
+      data["notes"]
+      |> blank_to_nil()
+      |> motorless_and_notes(Keyword.get(opts, :record_motorless, true))
+
     {effort_type, effort_name} = effort(data["protocol"])
 
     %{
@@ -50,12 +55,17 @@ defmodule Kjogvi.Birdnik.ChecklistConverter do
       area_acres: data["area_acres"],
       observers: observers(data["observers"]),
       ebird_complete: data["complete"],
-      notes: if(notes && Regex.match?(~r/\AML\s*\z/, notes), do: nil, else: notes),
-      motorless: notes != nil and Regex.match?(~r/\AML\b/, notes),
+      notes: notes,
+      motorless: motorless,
       import_source: :ebird,
       observations: Enum.map(data["observations"] || [], &observation_attrs/1)
     }
   end
+
+  defp motorless_and_notes(notes, false), do: {false, notes}
+  defp motorless_and_notes(nil, true), do: {false, nil}
+  defp motorless_and_notes("ML", true), do: {true, nil}
+  defp motorless_and_notes(notes, true), do: {Regex.match?(~r/\AML\b/, notes), notes}
 
   defp observation_attrs(obs) do
     notes = blank_to_nil(obs["comments"])

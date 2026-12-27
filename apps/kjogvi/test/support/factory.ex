@@ -22,6 +22,10 @@ defmodule Kjogvi.Factory do
     merge_attributes(base, attrs)
   end
 
+  def user_preferences_factory do
+    %{Kjogvi.Accounts.UserPreferences.default() | user: Kjogvi.AccountsFixtures.user_fixture()}
+  end
+
   def country_factory do
     %Kjogvi.Geo.Location{
       slug: sequence(:slug, &"country#{&1}"),

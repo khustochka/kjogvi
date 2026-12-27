@@ -5,6 +5,7 @@ defmodule KjogviWeb.Live.My.Checklists.Show do
 
   import Kjogvi.Util.Presence
 
+  alias Kjogvi.Accounts
   alias Kjogvi.Birding
   alias Kjogvi.Geo
   alias Ornitho.Schema.Taxon
@@ -13,7 +14,11 @@ defmodule KjogviWeb.Live.My.Checklists.Show do
   def mount(_params, _session, socket) do
     {
       :ok,
-      socket
+      assign(
+        socket,
+        :preferences,
+        Accounts.get_user_preferences(socket.assigns.current_scope.current_user)
+      )
     }
   end
 
@@ -89,7 +94,8 @@ defmodule KjogviWeb.Live.My.Checklists.Show do
             <.icon name="hero-exclamation-triangle" class="h-4 w-4" /> Unresolved
           </span>
           <span
-            :if={@checklist.motorless}
+            :if={@preferences.record_motorless and @checklist.motorless}
+            id="checklist-motorless"
             title="Motorless"
             class="inline-flex items-center gap-1 rounded-md bg-forest-50 px-2 py-0.5 text-sm font-medium text-forest-600"
           >
@@ -126,7 +132,10 @@ defmodule KjogviWeb.Live.My.Checklists.Show do
 
     <%!-- eBird details --%>
     <section :if={@checklist.ebird_id} id="checklist-ebird-details" class="mt-6">
-      <.ebird_panel ebird_id={@checklist.ebird_id} ebird_complete={@checklist.ebird_complete} />
+      <.ebird_panel
+        ebird_id={@checklist.ebird_id}
+        ebird_complete={if @preferences.record_ebird_complete, do: @checklist.ebird_complete}
+      />
     </section>
 
     <%!-- Effort (left) + counts (bottom right) --%>
@@ -141,7 +150,7 @@ defmodule KjogviWeb.Live.My.Checklists.Show do
           {@checklist.effort_name}
         </span>
         <.ebird_completeness_badge
-          :if={!@checklist.ebird_id && not is_nil(@checklist.ebird_complete)}
+          :if={@preferences.record_ebird_complete and is_nil(@checklist.ebird_id)}
           ebird_complete={@checklist.ebird_complete}
         />
         <dl class="flex flex-wrap items-center gap-x-8 gap-y-3">

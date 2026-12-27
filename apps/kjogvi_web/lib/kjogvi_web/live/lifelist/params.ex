@@ -3,7 +3,9 @@ defmodule KjogviWeb.Live.Lifelist.Params do
   Normalizing parameters for Lifelist controller.
   """
 
+  alias Kjogvi.Accounts
   alias Kjogvi.Birding
+  alias Kjogvi.Scope
 
   @months Enum.map(1..12, &Integer.to_string/1)
 
@@ -17,6 +19,17 @@ defmodule KjogviWeb.Live.Lifelist.Params do
 
       err ->
         err
+    end
+  end
+
+  @doc """
+  Whether the lifelist can be filtered by motorless: not when its owner doesn't
+  record it, in which case the `motorless` param is ignored.
+  """
+  def motorless_filter?(scope) do
+    case Scope.subject_user(scope) do
+      nil -> true
+      user -> Accounts.get_user_preferences(user).record_motorless
     end
   end
 
@@ -54,8 +67,8 @@ defmodule KjogviWeb.Live.Lifelist.Params do
     end
   end
 
-  defp add_param(acc, {"motorless", motorless}, _scope) do
-    if motorless == "true" do
+  defp add_param(acc, {"motorless", motorless}, scope) do
+    if motorless == "true" and motorless_filter?(scope) do
       add_success(acc, {:motorless, true})
     else
       acc

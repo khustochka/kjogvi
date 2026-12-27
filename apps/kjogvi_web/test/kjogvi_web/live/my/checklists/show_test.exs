@@ -282,4 +282,25 @@ defmodule KjogviWeb.Live.My.Checklists.ShowTest do
       refute has_element?(show_live, ~s{span[title^="Effort type:"]})
     end
   end
+
+  test "hides motorless and completeness when the user doesn't record them", %{
+    conn: conn,
+    user: user
+  } do
+    linked = insert(:checklist, user: user, ebird_id: "S1", ebird_complete: true, motorless: true)
+    unlinked = insert(:checklist, user: user, ebird_id: nil, ebird_complete: true)
+
+    {:ok, show_live, _html} = live(conn, ~p"/my/checklists/#{linked.id}")
+    assert has_element?(show_live, "#checklist-motorless")
+
+    insert(:user_preferences, user: user, record_motorless: false, record_ebird_complete: false)
+
+    {:ok, show_live, _html} = live(conn, ~p"/my/checklists/#{linked.id}")
+    refute has_element?(show_live, "#checklist-motorless")
+    assert has_element?(show_live, "#checklist-ebird-details", "S1")
+    refute has_element?(show_live, "[title='eBird checklist complete']")
+
+    {:ok, show_live, _html} = live(conn, ~p"/my/checklists/#{unlinked.id}")
+    refute has_element?(show_live, "[title='eBird checklist complete']")
+  end
 end
