@@ -24,13 +24,15 @@ defmodule KjogviWeb.Live.Lifelist.Params do
   end
 
   @doc """
-  Preferences of the lifelist's owner; the defaults for an aggregate lifelist.
-  Filters by a field the owner doesn't record are unavailable, and their params
-  are ignored.
+  Preferences of the lifelist's owner. Filters by a field the owner doesn't
+  record are unavailable, and their params are ignored.
+
+  An aggregate lifelist has no heard-only filter: some users don't record it, so
+  an unmarked observation doesn't mean the bird was seen.
   """
   def preferences(scope) do
     case Scope.subject_user(scope) do
-      nil -> UserPreferences.default()
+      nil -> %{UserPreferences.default() | record_heard_only: false}
       user -> Accounts.get_user_preferences(user)
     end
   end

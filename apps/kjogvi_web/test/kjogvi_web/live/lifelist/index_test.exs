@@ -812,6 +812,15 @@ defmodule KjogviWeb.Live.Lifelist.IndexTest do
       assert get_number_of_species(html) == 1
     end
 
+    test "the community lifelist never has the filter and ignores the param", %{conn: conn} do
+      {:ok, view, html} = live(conn, ~p"/community/lifelist?exclude_heard_only=true")
+
+      refute has_element?(view, "a[role=switch][aria-label='Exclude heard only']")
+      refute has_element?(view, "#lifelist-heard-only-total")
+      assert has_element?(view, "a[role=switch][aria-label='Motorless only']")
+      assert get_number_of_species(html) == 1
+    end
+
     test "no toggles are left when motorless isn't recorded either", %{conn: conn, user: user} do
       insert(:user_preferences, user: user, record_heard_only: false, record_motorless: false)
 
