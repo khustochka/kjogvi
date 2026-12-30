@@ -565,16 +565,18 @@ defmodule KjogviWeb.BirdingComponents do
     end
   end
 
+  # Species links are plain `<a>`s: `<.link>` takes the class as a dynamic value, which
+  # LiveView would then resend for every row of a long list.
   attr :species, Species, required: true
 
   def species_link(assigns) do
     ~H"""
     <span class="species_link" phx-no-format>
-      <.link
+      <a
         phx-no-format
         href={~p"/species/#{@species}"}
         class="text-[1.05rem] font-semibold text-forest-500 underline decoration-forest-200 hover:decoration-forest-500 hover:bg-forest-100 rounded-sm px-1 -mx-1 underline-offset-2 transition"
-      ><%= @species.name_en %></.link> <i class="whitespace-nowrap text-[0.93rem] text-stone-400">{@species.name_sci}</i></span>
+      ><%= @species.name_en %></a> <i class="whitespace-nowrap text-[0.93rem] text-stone-400">{@species.name_sci}</i></span>
     """
   end
 
@@ -583,11 +585,11 @@ defmodule KjogviWeb.BirdingComponents do
   def species_link_name_only(assigns) do
     ~H"""
     <span class="species_link" phx-no-format>
-      <.link
+      <a
         phx-no-format
         href={~p"/species/#{@species}"}
         class="font-semibold text-forest-500 underline decoration-forest-200 hover:decoration-forest-500 hover:bg-forest-100 rounded-sm px-1 -mx-1 underline-offset-2 transition"
-      ><%= @species.name_en %></.link></span>
+      ><%= @species.name_en %></a></span>
     """
   end
 

@@ -133,13 +133,15 @@ defmodule KjogviWeb.Live.Lifelist.Components do
         <time time={@lifer.observ_date}>
           {format_date(@lifer.observ_date)}
         </time>
-        <.icon_link
+        <%!-- Not a `<.link>`, whose attributes would be resent for every row --%>
+        <a
           :if={@show_private_details}
-          navigate={~p"/my/checklists/#{@lifer.checklist_id}"}
-          icon="hero-clipboard-document-list"
-          label="View checklist"
+          href={~p"/my/checklists/#{@lifer.checklist_id}"}
+          aria-label="View checklist"
           class="text-gray-400"
-        />
+        >
+          <.icon name="hero-clipboard-document-list" class="w-4 h-4" />
+        </a>
       </div>
       <div class="col-start-2 col-end-5 md:col-span-1 justify-self-end text-right text-sm text-stone-500">
         <%= with location when not is_nil(location) <- @lifer.location do %>
