@@ -3,8 +3,5 @@ defimpl Phoenix.Param, for: Kjogvi.Geo.Location do
 end
 
 defimpl Phoenix.Param, for: Kjogvi.Pages.Species do
-  def to_param(species) do
-    species.name_sci
-    |> String.replace(" ", "_", global: false)
-  end
+  def to_param(species), do: Kjogvi.Pages.Species.to_slug(species)
 end

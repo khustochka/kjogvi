@@ -44,11 +44,21 @@ defmodule Kjogvi.Pages.Species do
     ])
   end
 
-  def from_slug(slug) do
+  @doc """
+  The species' URL slug: its scientific name with an underscore, `Parus_major`.
+  """
+  def to_slug(%Species{name_sci: name_sci}) do
+    String.replace(name_sci, " ", "_", global: false)
+  end
+
+  @doc """
+  Finds the species by its `to_slug/1` slug.
+  """
+  def from_slug!(slug) do
     name_sci = String.replace(slug, "_", " ", global: false)
 
     from(species in Species, where: species.name_sci == ^name_sci)
-    |> Repo.one()
+    |> Repo.one!()
   end
 
   def from_taxon(nil) do
