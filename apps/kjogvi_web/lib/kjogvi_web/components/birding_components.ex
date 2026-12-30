@@ -572,7 +572,7 @@ defmodule KjogviWeb.BirdingComponents do
     <span class="species_link" phx-no-format>
       <.link
         phx-no-format
-        patch={~p"/species/#{@species}"}
+        href={~p"/species/#{@species}"}
         class="text-[1.05rem] font-semibold text-forest-500 underline decoration-forest-200 hover:decoration-forest-500 hover:bg-forest-100 rounded-sm px-1 -mx-1 underline-offset-2 transition"
       ><%= @species.name_en %></.link> <i class="whitespace-nowrap text-[0.93rem] text-stone-400">{@species.name_sci}</i></span>
     """
@@ -585,7 +585,7 @@ defmodule KjogviWeb.BirdingComponents do
     <span class="species_link" phx-no-format>
       <.link
         phx-no-format
-        patch={~p"/species/#{@species}"}
+        href={~p"/species/#{@species}"}
         class="font-semibold text-forest-500 underline decoration-forest-200 hover:decoration-forest-500 hover:bg-forest-100 rounded-sm px-1 -mx-1 underline-offset-2 transition"
       ><%= @species.name_en %></.link></span>
     """

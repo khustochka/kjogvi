@@ -32,6 +32,25 @@ defmodule KjogviWeb.Live.Lifelist.IndexTest do
     assert get_number_of_species(html) == 1
   end
 
+  test "links to the species page, which is not a LiveView, with a regular link", %{
+    conn: conn,
+    user: user
+  } do
+    {taxon, species} = Factory.create_species_taxon_with_page()
+
+    insert(:observation,
+      taxon_key: Ornitho.Schema.Taxon.key(taxon),
+      checklist: insert(:checklist, user: user)
+    )
+
+    {:ok, lv, _html} = live(conn, ~p"/users/#{user.nickname}/lifelist")
+
+    assert has_element?(
+             lv,
+             "#lifelist-table a[href='#{~p"/species/#{species}"}']:not([data-phx-link])"
+           )
+  end
+
   describe "excluding heard only" do
     test "counts heard-only species separately", %{conn: conn, user: user} do
       {seen, _} = Factory.create_species_taxon_with_page()
