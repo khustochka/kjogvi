@@ -565,8 +565,8 @@ defmodule KjogviWeb.BirdingComponents do
     end
   end
 
-  # Species links are plain `<a>`s: `<.link>` takes the class as a dynamic value, which
-  # LiveView would then resend for every row of a long list.
+  # Species and taxon links are plain `<a>`s with a constant class: a dynamic class, as
+  # any attribute of `<.link>` is, would be resent for every row of a long list.
   attr :species, Species, required: true
 
   def species_link(assigns) do
@@ -605,11 +605,12 @@ defmodule KjogviWeb.BirdingComponents do
 
     ~H"""
     <span class="my_taxon_link" phx-no-format>
-      <.link
+      <a
         phx-no-format
-        navigate={TaxonPath.my_taxon_path(@taxon)}
-        class={[if(@countable, do: "font-semibold"), "text-[1.05rem] text-taxon underline decoration-taxon/30 hover:decoration-taxon hover:bg-orange-50 rounded-sm px-1 -mx-1 underline-offset-2 transition"]}
-      ><%= @taxon.name_en %></.link> <i class="whitespace-nowrap text-[0.93rem] text-stone-400">{@taxon.name_sci}</i></span>
+        href={TaxonPath.my_taxon_path(@taxon)}
+        data-countable={@countable}
+        class="data-countable:font-semibold text-[1.05rem] text-taxon underline decoration-taxon/30 hover:decoration-taxon hover:bg-orange-50 rounded-sm px-1 -mx-1 underline-offset-2 transition"
+      ><%= @taxon.name_en %></a> <i class="whitespace-nowrap text-[0.93rem] text-stone-400">{@taxon.name_sci}</i></span>
     <.taxon_category taxon={@taxon} />
     """
   end

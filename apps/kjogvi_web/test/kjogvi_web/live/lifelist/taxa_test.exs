@@ -175,9 +175,9 @@ defmodule KjogviWeb.Live.Lifelist.TaxaTest do
     test "uncountable taxa are not bold", %{conn: conn} do
       {:ok, lv, _html} = live(conn, ~p"/my/taxa/lifelist")
 
-      assert has_element?(lv, "#lifer-1 a.font-semibold", "Mallard")
+      assert has_element?(lv, "#lifer-1 a[data-countable]", "Mallard")
       assert has_element?(lv, "#lifer-2 a", "duck sp.")
-      refute has_element?(lv, "#lifer-2 a.font-semibold")
+      refute has_element?(lv, "#lifer-2 a[data-countable]")
     end
 
     test "Species only toggle drops taxa without a species", %{conn: conn, q: q} do
