@@ -112,8 +112,7 @@ defmodule KjogviWeb.Live.Lifelist.Index do
     lifelist = Lifelist.generate(scope, filter)
 
     years =
-      Lifelist.years(scope, Map.put(filter, :year, nil))
-      |> Enum.reverse()
+      filtered_years(scope, %{filter | year: nil}, assigns.all_years)
       |> then(&Util.Enum.zip_inclusion(assigns.all_years, &1))
 
     months =
@@ -123,7 +122,7 @@ defmodule KjogviWeb.Live.Lifelist.Index do
     # Which of those pills are active: locations with observations within the
     # current filtered subset.
     active_location_ids =
-      Lifelist.location_ids(scope, Map.put(filter, :location, nil))
+      filtered_location_ids(scope, %{filter | location: nil}, assigns.present_locations)
       |> MapSet.new()
 
     location_context =
@@ -172,6 +171,20 @@ defmodule KjogviWeb.Live.Lifelist.Index do
       |> derive_page_title()
       |> derive_robots()
     }
+  end
+
+  # When nothing narrows the list, the whole list's years and locations are reused
+  # rather than queried again.
+  defp filtered_years(scope, filter, all_years) do
+    if Lifelist.Filter.all_observations?(filter),
+      do: all_years,
+      else: Lifelist.years(scope, filter) |> Enum.reverse()
+  end
+
+  defp filtered_location_ids(scope, filter, present_locations) do
+    if Lifelist.Filter.all_observations?(filter),
+      do: Enum.map(present_locations, & &1.id),
+      else: Lifelist.location_ids(scope, filter)
   end
 
   defp with_book(filter, nil), do: filter

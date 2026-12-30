@@ -47,4 +47,16 @@ defmodule Kjogvi.Birding.Lifelist.Filter do
   ]
 
   use Kjogvi.Filter, schema: @schema
+
+  @doc """
+  Whether the filter covers every observation of the lifelist. `sort`, `book` and
+  `species_only` change how they are listed, not which ones are included.
+  """
+  @spec all_observations?(t()) :: boolean()
+  def all_observations?(%__MODULE__{} = filter) do
+    match?(
+      %{year: nil, month: nil, location: nil, motorless: false, exclude_heard_only: false},
+      filter
+    )
+  end
 end
