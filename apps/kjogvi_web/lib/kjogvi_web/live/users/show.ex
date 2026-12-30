@@ -61,26 +61,28 @@ defmodule KjogviWeb.Live.Users.Show do
   @impl true
   def render(assigns) do
     ~H"""
-    <.h1>
-      Birding diary
-    </.h1>
+    <Layouts.app flash={@flash} current_scope={@current_scope}>
+      <.h1>
+        Birding diary
+      </.h1>
 
-    <div class="md:grid md:grid-cols-2 md:gap-x-14 md:gap-y-8">
-      <.top_n_list
-        :for={{header, lifelist} <- @lists}
-        list={lifelist.list}
-        total={lifelist.total}
-        href={lifelist_path(@current_scope, lifelist.filter)}
-        class="mb-8 md:mb-0"
-      >
-        <:header>{header}</:header>
-      </.top_n_list>
-    </div>
+      <div class="md:grid md:grid-cols-2 md:gap-x-14 md:gap-y-8">
+        <.top_n_list
+          :for={{header, lifelist} <- @lists}
+          list={lifelist.list}
+          total={lifelist.total}
+          href={lifelist_path(@current_scope, lifelist.filter)}
+          class="mb-8 md:mb-0"
+        >
+          <:header>{header}</:header>
+        </.top_n_list>
+      </div>
 
-    <div :if={@logbook_entries != []}>
-      <.h2 class="mt-12">Recent additions</.h2>
-      <.logbook logbook_entries={@logbook_entries} current_scope={@current_scope} />
-    </div>
+      <div :if={@logbook_entries != []}>
+        <.h2 class="mt-12">Recent additions</.h2>
+        <.logbook logbook_entries={@logbook_entries} current_scope={@current_scope} />
+      </div>
+    </Layouts.app>
     """
   end
 end

@@ -64,6 +64,9 @@ Account/auth LiveViews live under `Live.Accounts.*` and are mounted at `/account
 ### Forms
 Use `to_form(changeset)` in LiveView, access via `@form[:field]` in templates. Never pass `@changeset` to templates.
 
+### Layouts
+Every page (LiveView `render/1` and controller template) wraps its content in `<Layouts.app flash={@flash} current_scope={@current_scope}>`; nothing sets it for you, and a page without it has no menus or flash. The public or private chrome follows from the scope's area, so pages don't choose it. Pass `container_class` for a non-default page width. The exception is the taxonomy dashboard: `ornitho_web` takes a layout tuple, `{KjogviWeb.Layouts, :taxonomy}`.
+
 ### LiveView data
 Default to plain assigns and lists. Don't reach for streams reflexively — use a stream only where it's genuinely warranted (large or append-heavy collections), not as the go-to.
 

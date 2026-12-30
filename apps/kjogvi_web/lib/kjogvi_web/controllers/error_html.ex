@@ -15,6 +15,18 @@ defmodule KjogviWeb.ErrorHTML do
   #
   embed_templates "error_html/*"
 
+  @doc """
+  The 404 page within the app layout, for plugs that respond after the scope is
+  set. Endpoint errors have no scope to rely on and use the bare templates.
+  """
+  def not_found(assigns) do
+    ~H"""
+    <Layouts.app flash={@flash} current_scope={@current_scope}>
+      <.h1>Not Found</.h1>
+    </Layouts.app>
+    """
+  end
+
   # The default is to render a plain text page based on
   # the template name. For example, "404.html" becomes
   # "Not Found".

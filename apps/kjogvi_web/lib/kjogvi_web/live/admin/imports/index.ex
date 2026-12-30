@@ -73,53 +73,55 @@ defmodule KjogviWeb.Live.Admin.Imports.Index do
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="space-y-6">
-      <.h1>Imports</.h1>
+    <Layouts.app flash={@flash} current_scope={@current_scope}>
+      <div class="space-y-6">
+        <.h1>Imports</.h1>
 
-      <section id="bootstrap" class="border border-slate-300 rounded-lg p-6">
-        <.h2 class="mb-4!">Bootstrap Everything</.h2>
+        <section id="bootstrap" class="border border-slate-300 rounded-lg p-6">
+          <.h2 class="mb-4!">Bootstrap Everything</.h2>
 
-        <p class="text-sm text-slate-700 mb-4">
-          Seeds a fresh installation in one run, in order:
-        </p>
-        <ol class="text-sm text-slate-700 mb-4 space-y-1 list-decimal list-inside">
+          <p class="text-sm text-slate-700 mb-4">
+            Seeds a fresh installation in one run, in order:
+          </p>
+          <ol class="text-sm text-slate-700 mb-4 space-y-1 list-decimal list-inside">
+            <li>
+              Import the <strong>{@importer.name()}</strong> taxonomy (skipped if already imported).
+            </li>
+            <li>Restore common locations from the snapshot.</li>
+            <li>Restore eBird locations from the snapshot.</li>
+          </ol>
+          <p class="text-sm text-slate-700 mb-4">
+            eBird locations link to common location ids, so they are restored last.
+          </p>
+
+          <.form id="bootstrap-form" for={nil} phx-submit="start_bootstrap">
+            <.button disabled={loading?(@bootstrap_result)}>
+              {if loading?(@bootstrap_result), do: "Bootstrapping…", else: "Bootstrap"}
+            </.button>
+          </.form>
+
+          <p
+            id="bootstrap-status"
+            aria-live="polite"
+            class={["mt-4 text-sm", status_class(status(@bootstrap_result))]}
+          >
+            <%= case status(@bootstrap_result) do %>
+              <% {_kind, text} -> %>
+                {text}
+              <% nil -> %>
+            <% end %>
+          </p>
+        </section>
+
+        <ul class="flex flex-wrap gap-2">
           <li>
-            Import the <strong>{@importer.name()}</strong> taxonomy (skipped if already imported).
+            <.action_button navigate={~p"/admin/imports/locations"} variant="secondary">
+              Location Imports
+            </.action_button>
           </li>
-          <li>Restore common locations from the snapshot.</li>
-          <li>Restore eBird locations from the snapshot.</li>
-        </ol>
-        <p class="text-sm text-slate-700 mb-4">
-          eBird locations link to common location ids, so they are restored last.
-        </p>
-
-        <.form id="bootstrap-form" for={nil} phx-submit="start_bootstrap">
-          <.button disabled={loading?(@bootstrap_result)}>
-            {if loading?(@bootstrap_result), do: "Bootstrapping…", else: "Bootstrap"}
-          </.button>
-        </.form>
-
-        <p
-          id="bootstrap-status"
-          aria-live="polite"
-          class={["mt-4 text-sm", status_class(status(@bootstrap_result))]}
-        >
-          <%= case status(@bootstrap_result) do %>
-            <% {_kind, text} -> %>
-              {text}
-            <% nil -> %>
-          <% end %>
-        </p>
-      </section>
-
-      <ul class="flex flex-wrap gap-2">
-        <li>
-          <.action_button navigate={~p"/admin/imports/locations"} variant="secondary">
-            Location Imports
-          </.action_button>
-        </li>
-      </ul>
-    </div>
+        </ul>
+      </div>
+    </Layouts.app>
     """
   end
 end

@@ -50,49 +50,51 @@ defmodule KjogviWeb.Live.My.Logbook.Index do
   @impl true
   def render(assigns) do
     ~H"""
-    <.h1>
-      {@page_title}
-    </.h1>
+    <Layouts.app flash={@flash} current_scope={@current_scope}>
+      <.h1>
+        {@page_title}
+      </.h1>
 
-    <div class="mt-2 mb-4 text-sm">
-      <.link
-        navigate={~p"/my/settings/preferences#logbook-settings"}
-        class="text-forest-700 underline hover:text-forest-900"
+      <div class="mt-2 mb-4 text-sm">
+        <.link
+          navigate={~p"/my/settings/preferences#logbook-settings"}
+          class="text-forest-700 underline hover:text-forest-900"
+        >
+          Logbook settings
+        </.link>
+      </div>
+
+      <ul class="my-6 flex flex-wrap gap-1.5" aria-label="Year">
+        <.inline_filter_pill href={~p"/my/logbook"} selected={is_nil(@year)}>
+          Latest
+        </.inline_filter_pill>
+
+        <.inline_filter_pill
+          :for={year <- @all_years}
+          href={~p"/my/logbook?year=#{year}"}
+          selected={@year == year}
+        >
+          {year}
+        </.inline_filter_pill>
+      </ul>
+
+      <div
+        :if={@logbook_entries == [] and not @logbook_enabled?}
+        id="logbook-empty-no-settings"
+        class="my-6 p-4 rounded border border-amber-300 bg-amber-50 text-sm text-stone-700"
       >
-        Logbook settings
-      </.link>
-    </div>
+        No lists are selected for the logbook.
+        <.link
+          navigate={~p"/my/settings/preferences#logbook-settings"}
+          class="text-forest-700 underline hover:text-forest-900"
+        >
+          Enable some in Settings
+        </.link>
+        to start seeing recent additions.
+      </div>
 
-    <ul class="my-6 flex flex-wrap gap-1.5" aria-label="Year">
-      <.inline_filter_pill href={~p"/my/logbook"} selected={is_nil(@year)}>
-        Latest
-      </.inline_filter_pill>
-
-      <.inline_filter_pill
-        :for={year <- @all_years}
-        href={~p"/my/logbook?year=#{year}"}
-        selected={@year == year}
-      >
-        {year}
-      </.inline_filter_pill>
-    </ul>
-
-    <div
-      :if={@logbook_entries == [] and not @logbook_enabled?}
-      id="logbook-empty-no-settings"
-      class="my-6 p-4 rounded border border-amber-300 bg-amber-50 text-sm text-stone-700"
-    >
-      No lists are selected for the logbook.
-      <.link
-        navigate={~p"/my/settings/preferences#logbook-settings"}
-        class="text-forest-700 underline hover:text-forest-900"
-      >
-        Enable some in Settings
-      </.link>
-      to start seeing recent additions.
-    </div>
-
-    <.logbook logbook_entries={@logbook_entries} current_scope={@current_scope} />
+      <.logbook logbook_entries={@logbook_entries} current_scope={@current_scope} />
+    </Layouts.app>
     """
   end
 end

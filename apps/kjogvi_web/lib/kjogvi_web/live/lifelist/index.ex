@@ -47,7 +47,7 @@ defmodule KjogviWeb.Live.Lifelist.Index do
   defp mount_lifelist(socket) do
     {
       :ok,
-      assign(socket, :container_class, "max-w-7xl"),
+      socket,
       temporary_assigns: [lifelist: nil, lifer_groups: nil, heard_only_groups: nil]
     }
   end
@@ -188,291 +188,295 @@ defmodule KjogviWeb.Live.Lifelist.Index do
   @spec render(any()) :: Phoenix.LiveView.Rendered.t()
   def render(%{live_action: :taxa, book: nil} = assigns) do
     ~H"""
-    <.h1>{@page_title}</.h1>
-    <div
-      id="taxa-no-default-book"
-      class="my-6 p-4 rounded border border-amber-300 bg-amber-50 text-sm text-stone-700"
-    >
-      You have no default taxonomy, so there is nothing to show. See <.link
-        navigate={~p"/my/settings/preferences#default-taxonomy"}
-        class="text-forest-700 underline hover:text-forest-900"
-      >Preferences</.link>.
-    </div>
+    <Layouts.app flash={@flash} current_scope={@current_scope} container_class="max-w-7xl">
+      <.h1>{@page_title}</.h1>
+      <div
+        id="taxa-no-default-book"
+        class="my-6 p-4 rounded border border-amber-300 bg-amber-50 text-sm text-stone-700"
+      >
+        You have no default taxonomy, so there is nothing to show. See <.link
+          navigate={~p"/my/settings/preferences#default-taxonomy"}
+          class="text-forest-700 underline hover:text-forest-900"
+        >Preferences</.link>.
+      </div>
+    </Layouts.app>
     """
   end
 
   def render(assigns) do
     ~H"""
-    <%!-- Page title + stats --%>
-    <div class="flex flex-wrap items-end justify-between gap-4 mb-4">
-      <div>
-        <.h1 class="mb-0!">
-          {@page_header}
-        </.h1>
-        <p
-          :if={@location_ancestor_segments != []}
-          id="lifelist-location-subheader"
-          class="mt-1 text-stone-500"
-          phx-no-format
-        ><%= for {segment, index} <- Enum.with_index(@location_ancestor_segments) do %><span :if={index > 0}>, </span><.link href={lifelist_path(@current_scope, %{@filter | location: segment})} class="decoration-stone-300 hover:text-stone-700 hover:decoration-stone-500">{segment.name_en}</.link><% end %></p>
-        <.book_selector
-          :if={@book}
-          book={@book}
-          books={@books}
-          filter={@filter}
-          current_scope={@current_scope}
-        />
-        <ul
-          :if={@filter.motorless or @filter.exclude_heard_only}
-          class="mt-2 flex flex-wrap items-center gap-2 list-none"
-          aria-label="Active filters"
-        >
-          <.filter_badge
-            :if={@filter.motorless}
-            label="Motorless only"
-            href={lifelist_path(@current_scope, %{@filter | motorless: false})}
-          />
-          <.filter_badge
-            :if={@filter.exclude_heard_only}
-            label="Heard only excluded"
-            href={lifelist_path(@current_scope, %{@filter | exclude_heard_only: false})}
-          />
-        </ul>
-      </div>
-      <div class="flex flex-wrap gap-2 mb-1">
-        <.species_count_header
-          lifelist={@lifelist}
-          unit={count_unit(@filter)}
-          current_scope={@current_scope}
-        />
-      </div>
-    </div>
-
-    <%!-- Two-column layout: sidebar + content --%>
-    <div class="lg:flex lg:gap-6">
-      <%!-- Sidebar: collapses on mobile, sticky on desktop --%>
-      <aside class="lg:w-56 xl:w-64 shrink-0 mb-4 lg:mb-0">
-        <div class="sidebar-sticky">
-          <%!-- Outside the collapsible filters: it changes what is listed, not which records --%>
-          <div
+    <Layouts.app flash={@flash} current_scope={@current_scope} container_class="max-w-7xl">
+      <%!-- Page title + stats --%>
+      <div class="flex flex-wrap items-end justify-between gap-4 mb-4">
+        <div>
+          <.h1 class="mb-0!">
+            {@page_header}
+          </.h1>
+          <p
+            :if={@location_ancestor_segments != []}
+            id="lifelist-location-subheader"
+            class="mt-1 text-stone-500"
+            phx-no-format
+          ><%= for {segment, index} <- Enum.with_index(@location_ancestor_segments) do %><span :if={index > 0}>, </span><.link href={lifelist_path(@current_scope, %{@filter | location: segment})} class="decoration-stone-300 hover:text-stone-700 hover:decoration-stone-500">{segment.name_en}</.link><% end %></p>
+          <.book_selector
             :if={@book}
-            id="lifelist-species-only"
-            class="mb-3 lg:mb-5 lg:pb-5 lg:border-b lg:border-stone-100"
+            book={@book}
+            books={@books}
+            filter={@filter}
+            current_scope={@current_scope}
+          />
+          <ul
+            :if={@filter.motorless or @filter.exclude_heard_only}
+            class="mt-2 flex flex-wrap items-center gap-2 list-none"
+            aria-label="Active filters"
           >
-            <.toggle_switch
-              enabled={@filter.species_only}
-              href={lifelist_path(@current_scope, %{@filter | species_only: !@filter.species_only})}
-              off_label="Species only"
-              on_label="Species only"
-              on_action="Include all taxa"
+            <.filter_badge
+              :if={@filter.motorless}
+              label="Motorless only"
+              href={lifelist_path(@current_scope, %{@filter | motorless: false})}
             />
-          </div>
+            <.filter_badge
+              :if={@filter.exclude_heard_only}
+              label="Heard only excluded"
+              href={lifelist_path(@current_scope, %{@filter | exclude_heard_only: false})}
+            />
+          </ul>
+        </div>
+        <div class="flex flex-wrap gap-2 mb-1">
+          <.species_count_header
+            lifelist={@lifelist}
+            unit={count_unit(@filter)}
+            current_scope={@current_scope}
+          />
+        </div>
+      </div>
 
-          <%!-- Mobile: toggle button with filter summary --%>
-          <button
-            phx-click={JS.toggle_class("open", to: "#filter-body")}
-            class="lg:hidden w-full flex items-center justify-between gap-3 px-4 py-3 bg-stone-50 border border-stone-200 rounded-lg text-sm text-stone-600 no-underline"
-          >
-            <span class="flex items-center gap-2 font-medium">
-              <.icon name="hero-funnel" class="w-4 h-4" /> Filters
-            </span>
-            <span class="flex-1 flex flex-wrap justify-end gap-x-1">
-              <.filter_summary filter={@filter} />
-            </span>
-            <.icon name="hero-chevron-down" class="w-4 h-4 text-stone-400 shrink-0" />
-          </button>
+      <%!-- Two-column layout: sidebar + content --%>
+      <div class="lg:flex lg:gap-6">
+        <%!-- Sidebar: collapses on mobile, sticky on desktop --%>
+        <aside class="lg:w-56 xl:w-64 shrink-0 mb-4 lg:mb-0">
+          <div class="sidebar-sticky">
+            <%!-- Outside the collapsible filters: it changes what is listed, not which records --%>
+            <div
+              :if={@book}
+              id="lifelist-species-only"
+              class="mb-3 lg:mb-5 lg:pb-5 lg:border-b lg:border-stone-100"
+            >
+              <.toggle_switch
+                enabled={@filter.species_only}
+                href={lifelist_path(@current_scope, %{@filter | species_only: !@filter.species_only})}
+                off_label="Species only"
+                on_label="Species only"
+                on_action="Include all taxa"
+              />
+            </div>
 
-          <%!-- Filter body: collapsed on mobile, always visible on desktop --%>
-          <div id="filter-body" class="filter-body lg:block">
-            <div class="mt-2 lg:mt-0 p-4 lg:p-0 bg-white border border-stone-200 lg:border-0 rounded-lg lg:rounded-none space-y-5">
-              <%!-- Location --%>
-              <div id="lifelist-location-selector">
-                <div class="filter-label">Location</div>
-                <ul
-                  :if={@location_ancestors != []}
-                  class="flex flex-wrap items-center gap-1.5 lg:gap-1 pb-2 mb-2 border-b border-stone-100"
-                >
-                  <.inline_filter_pill href={
-                    lifelist_path(@current_scope, %{@filter | location: nil})
-                  }>
-                    World
-                  </.inline_filter_pill>
-                  <li :for={ancestor <- @location_ancestors} class="flex items-center gap-1">
-                    <span class="text-stone-300">&rsaquo;</span>
+            <%!-- Mobile: toggle button with filter summary --%>
+            <button
+              phx-click={JS.toggle_class("open", to: "#filter-body")}
+              class="lg:hidden w-full flex items-center justify-between gap-3 px-4 py-3 bg-stone-50 border border-stone-200 rounded-lg text-sm text-stone-600 no-underline"
+            >
+              <span class="flex items-center gap-2 font-medium">
+                <.icon name="hero-funnel" class="w-4 h-4" /> Filters
+              </span>
+              <span class="flex-1 flex flex-wrap justify-end gap-x-1">
+                <.filter_summary filter={@filter} />
+              </span>
+              <.icon name="hero-chevron-down" class="w-4 h-4 text-stone-400 shrink-0" />
+            </button>
+
+            <%!-- Filter body: collapsed on mobile, always visible on desktop --%>
+            <div id="filter-body" class="filter-body lg:block">
+              <div class="mt-2 lg:mt-0 p-4 lg:p-0 bg-white border border-stone-200 lg:border-0 rounded-lg lg:rounded-none space-y-5">
+                <%!-- Location --%>
+                <div id="lifelist-location-selector">
+                  <div class="filter-label">Location</div>
+                  <ul
+                    :if={@location_ancestors != []}
+                    class="flex flex-wrap items-center gap-1.5 lg:gap-1 pb-2 mb-2 border-b border-stone-100"
+                  >
                     <.inline_filter_pill href={
-                      lifelist_path(@current_scope, %{@filter | location: ancestor})
+                      lifelist_path(@current_scope, %{@filter | location: nil})
                     }>
-                      {ancestor.name_en}
+                      World
                     </.inline_filter_pill>
-                  </li>
-                </ul>
-                <ul class="flex flex-wrap gap-1.5 lg:gap-1">
-                  <.inline_filter_pill
-                    :if={@location_ancestors == []}
-                    selected={@filter.location == nil}
-                    href={lifelist_path(@current_scope, %{@filter | location: nil})}
-                  >
-                    World
-                  </.inline_filter_pill>
-                  <.inline_filter_pill
-                    :for={{location, active, selected} <- @location_siblings}
-                    selected={selected}
-                    active={active}
-                    href={lifelist_path(@current_scope, %{@filter | location: location})}
-                  >
-                    {location.name_en}
-                  </.inline_filter_pill>
-                </ul>
-                <div :if={@location_children != []}>
-                  <hr class="border-stone-100 my-2" />
+                    <li :for={ancestor <- @location_ancestors} class="flex items-center gap-1">
+                      <span class="text-stone-300">&rsaquo;</span>
+                      <.inline_filter_pill href={
+                        lifelist_path(@current_scope, %{@filter | location: ancestor})
+                      }>
+                        {ancestor.name_en}
+                      </.inline_filter_pill>
+                    </li>
+                  </ul>
                   <ul class="flex flex-wrap gap-1.5 lg:gap-1">
                     <.inline_filter_pill
-                      :for={{location, active} <- @location_children}
-                      selected={false}
+                      :if={@location_ancestors == []}
+                      selected={@filter.location == nil}
+                      href={lifelist_path(@current_scope, %{@filter | location: nil})}
+                    >
+                      World
+                    </.inline_filter_pill>
+                    <.inline_filter_pill
+                      :for={{location, active, selected} <- @location_siblings}
+                      selected={selected}
                       active={active}
                       href={lifelist_path(@current_scope, %{@filter | location: location})}
                     >
                       {location.name_en}
                     </.inline_filter_pill>
                   </ul>
+                  <div :if={@location_children != []}>
+                    <hr class="border-stone-100 my-2" />
+                    <ul class="flex flex-wrap gap-1.5 lg:gap-1">
+                      <.inline_filter_pill
+                        :for={{location, active} <- @location_children}
+                        selected={false}
+                        active={active}
+                        href={lifelist_path(@current_scope, %{@filter | location: location})}
+                      >
+                        {location.name_en}
+                      </.inline_filter_pill>
+                    </ul>
+                  </div>
                 </div>
-              </div>
 
-              <hr class="border-stone-100" />
+                <hr class="border-stone-100" />
 
-              <%!-- Year --%>
-              <div>
-                <div class="filter-label">Year</div>
+                <%!-- Year --%>
+                <div>
+                  <div class="filter-label">Year</div>
+                  <ul
+                    id="lifelist-year-selector"
+                    aria-label="Year"
+                    class="sidebar-pill-grid years"
+                  >
+                    <.grid_filter_pill
+                      selected={is_nil(@filter.year)}
+                      class="col-span-full"
+                      href={lifelist_path(@current_scope, %{@filter | year: nil})}
+                    >
+                      All years
+                    </.grid_filter_pill>
+                    <.grid_filter_pill
+                      :for={{year, active} <- @years}
+                      selected={@filter.year == year}
+                      active={active}
+                      href={lifelist_path(@current_scope, %{@filter | year: year})}
+                    >
+                      {year}
+                    </.grid_filter_pill>
+                  </ul>
+                </div>
+
+                <hr class="border-stone-100" />
+
+                <%!-- Month --%>
+                <div>
+                  <div class="filter-label">Month</div>
+                  <ul
+                    id="lifelist-month-selector"
+                    aria-label="Month"
+                    class="sidebar-pill-grid months"
+                  >
+                    <.grid_filter_pill
+                      selected={is_nil(@filter.month)}
+                      class="col-span-full"
+                      href={lifelist_path(@current_scope, %{@filter | month: nil})}
+                    >
+                      All months
+                    </.grid_filter_pill>
+                    <.grid_filter_pill
+                      :for={{month, active} <- @months}
+                      selected={@filter.month == month}
+                      active={active}
+                      href={lifelist_path(@current_scope, %{@filter | month: month})}
+                    >
+                      {DateHelper.short_month_name(month)}
+                    </.grid_filter_pill>
+                  </ul>
+                </div>
+
+                <hr :if={toggles?(@book, @preferences)} class="border-stone-100" />
+
+                <%!-- Toggles (lower priority filters) --%>
                 <ul
-                  id="lifelist-year-selector"
-                  aria-label="Year"
-                  class="sidebar-pill-grid years"
+                  :if={toggles?(@book, @preferences)}
+                  id="lifelist-toggles"
+                  class="space-y-3 list-none"
+                  aria-label="Filters"
                 >
-                  <.grid_filter_pill
-                    selected={is_nil(@filter.year)}
-                    class="col-span-full"
-                    href={lifelist_path(@current_scope, %{@filter | year: nil})}
-                  >
-                    All years
-                  </.grid_filter_pill>
-                  <.grid_filter_pill
-                    :for={{year, active} <- @years}
-                    selected={@filter.year == year}
-                    active={active}
-                    href={lifelist_path(@current_scope, %{@filter | year: year})}
-                  >
-                    {year}
-                  </.grid_filter_pill>
+                  <li :if={@preferences.record_heard_only}>
+                    <.toggle_switch
+                      enabled={@filter.exclude_heard_only}
+                      href={
+                        lifelist_path(
+                          @current_scope,
+                          %{@filter | exclude_heard_only: !@filter.exclude_heard_only}
+                        )
+                      }
+                      off_label="Exclude heard only"
+                      on_label="Heard only excluded"
+                      on_action="Include"
+                    />
+                  </li>
+                  <li :if={@preferences.record_motorless}>
+                    <.toggle_switch
+                      enabled={@filter.motorless}
+                      href={lifelist_path(@current_scope, %{@filter | motorless: !@filter.motorless})}
+                      off_label="Motorless only"
+                      on_label="Motorless only"
+                      on_action="Include motorized"
+                    />
+                  </li>
                 </ul>
               </div>
-
-              <hr class="border-stone-100" />
-
-              <%!-- Month --%>
-              <div>
-                <div class="filter-label">Month</div>
-                <ul
-                  id="lifelist-month-selector"
-                  aria-label="Month"
-                  class="sidebar-pill-grid months"
-                >
-                  <.grid_filter_pill
-                    selected={is_nil(@filter.month)}
-                    class="col-span-full"
-                    href={lifelist_path(@current_scope, %{@filter | month: nil})}
-                  >
-                    All months
-                  </.grid_filter_pill>
-                  <.grid_filter_pill
-                    :for={{month, active} <- @months}
-                    selected={@filter.month == month}
-                    active={active}
-                    href={lifelist_path(@current_scope, %{@filter | month: month})}
-                  >
-                    {DateHelper.short_month_name(month)}
-                  </.grid_filter_pill>
-                </ul>
-              </div>
-
-              <hr :if={toggles?(@book, @preferences)} class="border-stone-100" />
-
-              <%!-- Toggles (lower priority filters) --%>
-              <ul
-                :if={toggles?(@book, @preferences)}
-                id="lifelist-toggles"
-                class="space-y-3 list-none"
-                aria-label="Filters"
-              >
-                <li :if={@preferences.record_heard_only}>
-                  <.toggle_switch
-                    enabled={@filter.exclude_heard_only}
-                    href={
-                      lifelist_path(
-                        @current_scope,
-                        %{@filter | exclude_heard_only: !@filter.exclude_heard_only}
-                      )
-                    }
-                    off_label="Exclude heard only"
-                    on_label="Heard only excluded"
-                    on_action="Include"
-                  />
-                </li>
-                <li :if={@preferences.record_motorless}>
-                  <.toggle_switch
-                    enabled={@filter.motorless}
-                    href={lifelist_path(@current_scope, %{@filter | motorless: !@filter.motorless})}
-                    off_label="Motorless only"
-                    on_label="Motorless only"
-                    on_action="Include motorized"
-                  />
-                </li>
-              </ul>
             </div>
           </div>
+        </aside>
+
+        <%!-- Main content --%>
+        <div class="flex-1 min-w-0">
+          <.unmatched_taxa :if={@book} book={@book} entries={@lifelist.extras.unmatched} />
+          <.no_species_taxa :if={@book} book={@book} entries={@lifelist.extras.no_species} />
+
+          <div class="mb-3 flex flex-wrap items-center justify-end gap-2">
+            <.sort_selector
+              current_sort={@filter.sort}
+              date_href={lifelist_path(@current_scope, %{@filter | sort: :date})}
+              taxonomy_href={lifelist_path(@current_scope, %{@filter | sort: :taxonomy})}
+            />
+          </div>
+
+          <div class="mb-8">
+            <.lifers_list
+              id="lifelist-table"
+              show_private_details={Kjogvi.Scope.visibility(@current_scope) == :private}
+              groups={@lifer_groups}
+              sort={@filter.sort}
+              relative_to={@filter.location}
+            />
+          </div>
+
+          <%= if @filter.exclude_heard_only and length(@lifelist.extras.heard_only.list) > 0 do %>
+            <.h3 id="heard-only-list" class="md:mb-2! text-stone-600!">
+              Heard only
+            </.h3>
+
+            <.lifers_list
+              id="lifelist-heard-only-table"
+              show_private_details={Kjogvi.Scope.visibility(@current_scope) == :private}
+              groups={@heard_only_groups}
+              sort={@filter.sort}
+              anchor_prefix="heard-only-"
+              relative_to={@filter.location}
+            />
+          <% end %>
+
+          <.link_to_top />
         </div>
-      </aside>
-
-      <%!-- Main content --%>
-      <div class="flex-1 min-w-0">
-        <.unmatched_taxa :if={@book} book={@book} entries={@lifelist.extras.unmatched} />
-        <.no_species_taxa :if={@book} book={@book} entries={@lifelist.extras.no_species} />
-
-        <div class="mb-3 flex flex-wrap items-center justify-end gap-2">
-          <.sort_selector
-            current_sort={@filter.sort}
-            date_href={lifelist_path(@current_scope, %{@filter | sort: :date})}
-            taxonomy_href={lifelist_path(@current_scope, %{@filter | sort: :taxonomy})}
-          />
-        </div>
-
-        <div class="mb-8">
-          <.lifers_list
-            id="lifelist-table"
-            show_private_details={Kjogvi.Scope.visibility(@current_scope) == :private}
-            groups={@lifer_groups}
-            sort={@filter.sort}
-            relative_to={@filter.location}
-          />
-        </div>
-
-        <%= if @filter.exclude_heard_only and length(@lifelist.extras.heard_only.list) > 0 do %>
-          <.h3 id="heard-only-list" class="md:mb-2! text-stone-600!">
-            Heard only
-          </.h3>
-
-          <.lifers_list
-            id="lifelist-heard-only-table"
-            show_private_details={Kjogvi.Scope.visibility(@current_scope) == :private}
-            groups={@heard_only_groups}
-            sort={@filter.sort}
-            anchor_prefix="heard-only-"
-            relative_to={@filter.location}
-          />
-        <% end %>
-
-        <.link_to_top />
       </div>
-    </div>
+    </Layouts.app>
     """
   end
 

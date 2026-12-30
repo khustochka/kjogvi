@@ -9,156 +9,158 @@ defmodule KjogviWeb.Live.My.Settings.Preferences do
 
   def render(assigns) do
     ~H"""
-    <.h1>Account Settings</.h1>
+    <Layouts.app flash={@flash} current_scope={@current_scope}>
+      <.h1>Account Settings</.h1>
 
-    <.account_settings active={:preferences}>
-      <.h2>Preferences</.h2>
+      <.account_settings active={:preferences}>
+        <.h2>Preferences</.h2>
 
-      <section id="default-taxonomy" class="mt-8">
-        <h3 class="text-xl font-header font-semibold leading-none text-zinc-500">
-          Default taxonomy
-        </h3>
-        <.default_taxonomy
-          id="default-taxonomy-value"
-          signature={@user.default_book_signature}
-          book={@default_book}
-          class="mt-4 text-zinc-900"
-        />
-        <p class="mt-1 text-sm text-zinc-500">
-          The taxonomy new observations are recorded against. It can't be changed here.
-        </p>
-      </section>
-
-      <.form
-        for={@settings_form}
-        id="settings_form"
-        phx-change="validate_settings"
-        phx-submit="update_settings"
-      >
-        <section id="checklist-settings" class="mt-8 scroll-mt-4">
+        <section id="default-taxonomy" class="mt-8">
           <h3 class="text-xl font-header font-semibold leading-none text-zinc-500">
-            Checklist settings
+            Default taxonomy
           </h3>
-          <p class="mt-4 mb-3 text-sm text-zinc-500">
-            Options you turn off are hidden from forms, checklists and lifelists. Values already
-            recorded are kept, and eBird completeness is still saved when you import from eBird.
+          <.default_taxonomy
+            id="default-taxonomy-value"
+            signature={@user.default_book_signature}
+            book={@default_book}
+            class="mt-4 text-zinc-900"
+          />
+          <p class="mt-1 text-sm text-zinc-500">
+            The taxonomy new observations are recorded against. It can't be changed here.
           </p>
-          <ul class="space-y-2">
-            <li>
-              <CoreComponents.input
-                type="checkbox"
-                id="preferences_record_motorless"
-                name="user[preferences][record_motorless]"
-                value={@preferences.record_motorless}
-                label="Record motorless"
-              />
-            </li>
-            <li>
-              <CoreComponents.input
-                type="checkbox"
-                id="preferences_record_ebird_complete"
-                name="user[preferences][record_ebird_complete]"
-                value={@preferences.record_ebird_complete}
-                label="Record eBird completeness"
-              />
-            </li>
-            <li>
-              <CoreComponents.input
-                type="checkbox"
-                id="preferences_record_heard_only"
-                name="user[preferences][record_heard_only]"
-                value={@preferences.record_heard_only}
-                label="Record heard only observations"
-              />
-            </li>
-          </ul>
         </section>
 
-        <div class="mt-8 space-y-8 bg-white">
-          <h3
-            id="logbook-settings"
-            class="text-xl font-header font-semibold leading-none text-zinc-500 mt-6 scroll-mt-4"
-          >
-            Logbook settings
-          </h3>
-          <p class="text-sm text-zinc-500 mb-2">
-            Choose which lists to include in the recent additions logbook.
-          </p>
+        <.form
+          for={@settings_form}
+          id="settings_form"
+          phx-change="validate_settings"
+          phx-submit="update_settings"
+        >
+          <section id="checklist-settings" class="mt-8 scroll-mt-4">
+            <h3 class="text-xl font-header font-semibold leading-none text-zinc-500">
+              Checklist settings
+            </h3>
+            <p class="mt-4 mb-3 text-sm text-zinc-500">
+              Options you turn off are hidden from forms, checklists and lifelists. Values already
+              recorded are kept, and eBird completeness is still saved when you import from eBird.
+            </p>
+            <ul class="space-y-2">
+              <li>
+                <CoreComponents.input
+                  type="checkbox"
+                  id="preferences_record_motorless"
+                  name="user[preferences][record_motorless]"
+                  value={@preferences.record_motorless}
+                  label="Record motorless"
+                />
+              </li>
+              <li>
+                <CoreComponents.input
+                  type="checkbox"
+                  id="preferences_record_ebird_complete"
+                  name="user[preferences][record_ebird_complete]"
+                  value={@preferences.record_ebird_complete}
+                  label="Record eBird completeness"
+                />
+              </li>
+              <li>
+                <CoreComponents.input
+                  type="checkbox"
+                  id="preferences_record_heard_only"
+                  name="user[preferences][record_heard_only]"
+                  value={@preferences.record_heard_only}
+                  label="Record heard only observations"
+                />
+              </li>
+            </ul>
+          </section>
 
-          <table class="w-full md:max-w-lg text-sm">
-            <thead>
-              <tr class="border-b border-zinc-200">
-                <th class="text-left py-2 font-semibold">Location</th>
-                <th class="text-center py-2 font-semibold w-20">Life</th>
-                <th class="text-center py-2 font-semibold w-20">Year</th>
-              </tr>
-            </thead>
-            <tbody>
-              <%= for {row, i} <- Enum.with_index(@logbook_location_rows) do %>
-                <tr class="border-b border-zinc-300">
-                  <td class="py-2">
-                    <input
-                      type="hidden"
-                      name={"user[preferences][logbook_settings][#{i}][location_id]"}
-                      value={row.location_id || ""}
-                    />
-                    <span :if={row.location_id == nil} class="inline-flex items-center gap-1">
-                      <.icon name="hero-globe-americas-solid" class="h-4 w-4 text-gray-500" /> {row.name}
-                    </span>
-                    <span
-                      :if={row.location_id != nil && !row.nested && row.flag}
-                      class="inline-flex items-center gap-1"
-                    >
-                      <span>{row.flag}</span> {row.name}
-                    </span>
-                    <span :if={row.location_id != nil && !row.nested && !row.flag}>
-                      {row.name}
-                    </span>
-                    <span :if={row.nested} class="pl-6">
-                      {row.name}
-                    </span>
-                  </td>
-                  <td class="text-center py-2">
-                    <input
-                      type="hidden"
-                      name={"user[preferences][logbook_settings][#{i}][life]"}
-                      value="false"
-                    />
-                    <input
-                      type="checkbox"
-                      name={"user[preferences][logbook_settings][#{i}][life]"}
-                      value="true"
-                      checked={row.life}
-                      class="rounded border-zinc-300 text-zinc-900 focus:ring-zinc-900"
-                    />
-                  </td>
-                  <td class="text-center py-2">
-                    <input
-                      type="hidden"
-                      name={"user[preferences][logbook_settings][#{i}][year]"}
-                      value="false"
-                    />
-                    <input
-                      type="checkbox"
-                      name={"user[preferences][logbook_settings][#{i}][year]"}
-                      value="true"
-                      checked={row.year}
-                      class="rounded border-zinc-300 text-zinc-900 focus:ring-zinc-900"
-                    />
-                  </td>
+          <div class="mt-8 space-y-8 bg-white">
+            <h3
+              id="logbook-settings"
+              class="text-xl font-header font-semibold leading-none text-zinc-500 mt-6 scroll-mt-4"
+            >
+              Logbook settings
+            </h3>
+            <p class="text-sm text-zinc-500 mb-2">
+              Choose which lists to include in the recent additions logbook.
+            </p>
+
+            <table class="w-full md:max-w-lg text-sm">
+              <thead>
+                <tr class="border-b border-zinc-200">
+                  <th class="text-left py-2 font-semibold">Location</th>
+                  <th class="text-center py-2 font-semibold w-20">Life</th>
+                  <th class="text-center py-2 font-semibold w-20">Year</th>
                 </tr>
-              <% end %>
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                <%= for {row, i} <- Enum.with_index(@logbook_location_rows) do %>
+                  <tr class="border-b border-zinc-300">
+                    <td class="py-2">
+                      <input
+                        type="hidden"
+                        name={"user[preferences][logbook_settings][#{i}][location_id]"}
+                        value={row.location_id || ""}
+                      />
+                      <span :if={row.location_id == nil} class="inline-flex items-center gap-1">
+                        <.icon name="hero-globe-americas-solid" class="h-4 w-4 text-gray-500" /> {row.name}
+                      </span>
+                      <span
+                        :if={row.location_id != nil && !row.nested && row.flag}
+                        class="inline-flex items-center gap-1"
+                      >
+                        <span>{row.flag}</span> {row.name}
+                      </span>
+                      <span :if={row.location_id != nil && !row.nested && !row.flag}>
+                        {row.name}
+                      </span>
+                      <span :if={row.nested} class="pl-6">
+                        {row.name}
+                      </span>
+                    </td>
+                    <td class="text-center py-2">
+                      <input
+                        type="hidden"
+                        name={"user[preferences][logbook_settings][#{i}][life]"}
+                        value="false"
+                      />
+                      <input
+                        type="checkbox"
+                        name={"user[preferences][logbook_settings][#{i}][life]"}
+                        value="true"
+                        checked={row.life}
+                        class="rounded border-zinc-300 text-zinc-900 focus:ring-zinc-900"
+                      />
+                    </td>
+                    <td class="text-center py-2">
+                      <input
+                        type="hidden"
+                        name={"user[preferences][logbook_settings][#{i}][year]"}
+                        value="false"
+                      />
+                      <input
+                        type="checkbox"
+                        name={"user[preferences][logbook_settings][#{i}][year]"}
+                        value="true"
+                        checked={row.year}
+                        class="rounded border-zinc-300 text-zinc-900 focus:ring-zinc-900"
+                      />
+                    </td>
+                  </tr>
+                <% end %>
+              </tbody>
+            </table>
 
-          <div class="mt-2 flex items-center justify-between gap-6">
-            <.button phx-disable-with="Saving...">
-              Update
-            </.button>
+            <div class="mt-2 flex items-center justify-between gap-6">
+              <.button phx-disable-with="Saving...">
+                Update
+              </.button>
+            </div>
           </div>
-        </div>
-      </.form>
-    </.account_settings>
+        </.form>
+      </.account_settings>
+    </Layouts.app>
     """
   end
 

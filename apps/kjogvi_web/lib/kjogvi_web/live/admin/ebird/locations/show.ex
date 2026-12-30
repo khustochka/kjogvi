@@ -239,158 +239,160 @@ defmodule KjogviWeb.Live.Admin.Ebird.Locations.Show do
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="space-y-6">
-      <%!-- Breadcrumbs --%>
-      <nav id="ebird-breadcrumbs" class="text-sm text-stone-500">
-        <.breadcrumb_link href={~p"/admin/ebird/locations"}>eBird Locations</.breadcrumb_link>
-        <span class="mx-1 text-stone-400">/</span>
-        <span class="text-stone-700">{@country.name}</span>
-      </nav>
+    <Layouts.app flash={@flash} current_scope={@current_scope}>
+      <div class="space-y-6">
+        <%!-- Breadcrumbs --%>
+        <nav id="ebird-breadcrumbs" class="text-sm text-stone-500">
+          <.breadcrumb_link href={~p"/admin/ebird/locations"}>eBird Locations</.breadcrumb_link>
+          <span class="mx-1 text-stone-400">/</span>
+          <span class="text-stone-700">{@country.name}</span>
+        </nav>
 
-      <%!-- Header --%>
-      <div class="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <.h1 class="mb-0!">
-            {@country.name}
-            <span class="font-mono text-stone-400 text-2xl">{@country.code}</span>
-          </.h1>
-          <p class="mt-2 flex flex-wrap items-center gap-2 text-sm text-stone-600">
-            <.ebird_status_badge status={@stats.status} id="ebird-country-status" />
-            <span :if={@stats.sub1_total > 0} id="ebird-sub1-counts">
-              {@stats.sub1_linked}/{@stats.sub1_total} subdivisions linked
-            </span>
-            <span :if={@stats.sub2_total > 0} id="ebird-sub2-counts">
-              {@stats.sub2_linked}/{@stats.sub2_total} subdivision2 imported
-            </span>
-          </p>
-        </div>
-        <div class="mb-1 flex flex-wrap gap-2">
-          <%!-- ISO has no second level, so subdivision2s are only ever created
-          from eBird, under their linked subdivision1s. --%>
-          <.button
-            :if={@stats.sub2_total > @stats.sub2_linked}
-            id="import-sub2-button"
-            phx-click="import_subdivision2s"
-            disabled={@importing_sub2}
-            data-confirm={"Create a common location from each of #{@stats.sub2_total - @stats.sub2_linked} unimported eBird subdivision2 regions? Regions whose subdivision1 is not linked are skipped."}
-          >
-            {import_sub2_label(@importing_sub2)}
-          </.button>
-          <%!-- ISO has no subdivisions to match against, so creating is the only
-          way these rows enter the dataset — offered in bulk on this shape alone. --%>
-          <.button
-            :if={@stats.status == :ebird_only_subregions and @country.location}
-            id="create-all-button"
-            phx-click="create_all"
-            data-confirm={"Create a common location from each of #{@stats.sub1_total - @stats.sub1_linked} unlinked eBird subdivisions and link them?"}
-          >
-            Create all from eBird
-          </.button>
-          <.button
-            id="link-all-matched-button"
-            phx-click="link_all_matched"
-            data-confirm="Link every eBird row that matches a common location by code or name?"
-          >
-            Link all matched
-          </.button>
-        </div>
-      </div>
-
-      <%!-- The eBird country row --%>
-      <div>
-        <.h2 class="mb-3!">eBird country</.h2>
-
-        <ul id="ebird-regions" class="border border-stone-200 rounded-lg divide-y divide-stone-100">
-          <li id={"ebird-region-#{@country.id}"} class="px-4 py-2.5 space-y-2">
-            <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <.ebird_cell region={@country} />
-              <span class="ml-auto flex flex-wrap gap-2">
-                <.region_actions region={@country} country={@country} />
+        <%!-- Header --%>
+        <div class="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <.h1 class="mb-0!">
+              {@country.name}
+              <span class="font-mono text-stone-400 text-2xl">{@country.code}</span>
+            </.h1>
+            <p class="mt-2 flex flex-wrap items-center gap-2 text-sm text-stone-600">
+              <.ebird_status_badge status={@stats.status} id="ebird-country-status" />
+              <span :if={@stats.sub1_total > 0} id="ebird-sub1-counts">
+                {@stats.sub1_linked}/{@stats.sub1_total} subdivisions linked
               </span>
-            </div>
-            <.link_form
-              :if={@linking_id == @country.id}
-              region={@country}
-              country={@country}
-              current_scope={@current_scope}
-            />
-          </li>
-        </ul>
+              <span :if={@stats.sub2_total > 0} id="ebird-sub2-counts">
+                {@stats.sub2_linked}/{@stats.sub2_total} subdivision2 imported
+              </span>
+            </p>
+          </div>
+          <div class="mb-1 flex flex-wrap gap-2">
+            <%!-- ISO has no second level, so subdivision2s are only ever created
+            from eBird, under their linked subdivision1s. --%>
+            <.button
+              :if={@stats.sub2_total > @stats.sub2_linked}
+              id="import-sub2-button"
+              phx-click="import_subdivision2s"
+              disabled={@importing_sub2}
+              data-confirm={"Create a common location from each of #{@stats.sub2_total - @stats.sub2_linked} unimported eBird subdivision2 regions? Regions whose subdivision1 is not linked are skipped."}
+            >
+              {import_sub2_label(@importing_sub2)}
+            </.button>
+            <%!-- ISO has no subdivisions to match against, so creating is the only
+            way these rows enter the dataset — offered in bulk on this shape alone. --%>
+            <.button
+              :if={@stats.status == :ebird_only_subregions and @country.location}
+              id="create-all-button"
+              phx-click="create_all"
+              data-confirm={"Create a common location from each of #{@stats.sub1_total - @stats.sub1_linked} unlinked eBird subdivisions and link them?"}
+            >
+              Create all from eBird
+            </.button>
+            <.button
+              id="link-all-matched-button"
+              phx-click="link_all_matched"
+              data-confirm="Link every eBird row that matches a common location by code or name?"
+            >
+              Link all matched
+            </.button>
+          </div>
+        </div>
+
+        <%!-- The eBird country row --%>
+        <div>
+          <.h2 class="mb-3!">eBird country</.h2>
+
+          <ul id="ebird-regions" class="border border-stone-200 rounded-lg divide-y divide-stone-100">
+            <li id={"ebird-region-#{@country.id}"} class="px-4 py-2.5 space-y-2">
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <.ebird_cell region={@country} />
+                <span class="ml-auto flex flex-wrap gap-2">
+                  <.region_actions region={@country} country={@country} />
+                </span>
+              </div>
+              <.link_form
+                :if={@linking_id == @country.id}
+                region={@country}
+                country={@country}
+                current_scope={@current_scope}
+              />
+            </li>
+          </ul>
+        </div>
+
+        <%!-- eBird vs ISO subdivisions, side by side --%>
+        <div :if={@comparison != []}>
+          <.h2 class="mb-1!">Subdivisions</.h2>
+          <p class="mb-3 text-sm text-stone-500">
+            eBird's subdivisions beside the common (ISO) ones. A row pairs them when they are
+            linked; a blank cell means that side has no counterpart. The ISO column is read-only —
+            link from the eBird side.
+          </p>
+
+          <ul
+            id="sub1-comparison"
+            class="border border-stone-200 rounded-lg divide-y divide-stone-100"
+          >
+            <li :for={row <- @comparison} id={comparison_row_id(row)} class="px-4 py-2.5 space-y-2">
+              <%!-- Each row is its own grid, so every track must be content-independent
+              for the columns to line up down the table: equal-share sides, a
+              fixed-width marker between, and a fixed-width actions column (`auto`
+              would collapse on an ISO-only row and shift that row's cells). --%>
+              <div class="grid sm:grid-cols-[minmax(0,1fr)_5.5rem_minmax(0,1fr)_11rem] gap-x-3 gap-y-1 items-baseline">
+                <%!-- eBird side --%>
+                <div class="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-2 items-baseline">
+                  <span :if={row.ebird} class="font-mono text-sm text-stone-500">
+                    {row.ebird.code}
+                  </span>
+                  <span :if={row.ebird} class="font-medium">{row.ebird.name}</span>
+                  <.sub2_mark
+                    :if={row.ebird}
+                    id={"sub2-mark-#{row.ebird.id}"}
+                    stats={@sub2_by_sub1[row.ebird.code]}
+                  />
+                  <span :if={!row.ebird} class="col-span-2 text-sm text-stone-400">
+                    no eBird region
+                  </span>
+                </div>
+
+                <.pairing_marker pairing={row.pairing} />
+
+                <%!-- ISO side --%>
+                <div class="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-2 items-baseline">
+                  <span :if={row.location} class="font-mono text-sm text-stone-500">
+                    {row.location.iso_code && String.upcase(row.location.iso_code)}
+                  </span>
+                  <.link
+                    :if={row.location}
+                    navigate={~p"/admin/locations/#{row.location.slug}"}
+                    class="font-medium text-forest-700"
+                    phx-no-format
+                  >{row.location.name_en}</.link>
+                  <span :if={!row.location} class="col-span-2 text-sm text-stone-400">
+                    no ISO subdivision
+                  </span>
+                </div>
+
+                <div class="flex flex-wrap gap-2">
+                  <.region_actions
+                    :if={row.ebird}
+                    region={row.ebird}
+                    country={@country}
+                    suggested={suggested_location(row)}
+                  />
+                </div>
+              </div>
+
+              <.link_form
+                :if={row.ebird && @linking_id == row.ebird.id}
+                region={row.ebird}
+                country={@country}
+                current_scope={@current_scope}
+              />
+            </li>
+          </ul>
+        </div>
       </div>
-
-      <%!-- eBird vs ISO subdivisions, side by side --%>
-      <div :if={@comparison != []}>
-        <.h2 class="mb-1!">Subdivisions</.h2>
-        <p class="mb-3 text-sm text-stone-500">
-          eBird's subdivisions beside the common (ISO) ones. A row pairs them when they are
-          linked; a blank cell means that side has no counterpart. The ISO column is read-only —
-          link from the eBird side.
-        </p>
-
-        <ul
-          id="sub1-comparison"
-          class="border border-stone-200 rounded-lg divide-y divide-stone-100"
-        >
-          <li :for={row <- @comparison} id={comparison_row_id(row)} class="px-4 py-2.5 space-y-2">
-            <%!-- Each row is its own grid, so every track must be content-independent
-            for the columns to line up down the table: equal-share sides, a
-            fixed-width marker between, and a fixed-width actions column (`auto`
-            would collapse on an ISO-only row and shift that row's cells). --%>
-            <div class="grid sm:grid-cols-[minmax(0,1fr)_5.5rem_minmax(0,1fr)_11rem] gap-x-3 gap-y-1 items-baseline">
-              <%!-- eBird side --%>
-              <div class="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-2 items-baseline">
-                <span :if={row.ebird} class="font-mono text-sm text-stone-500">
-                  {row.ebird.code}
-                </span>
-                <span :if={row.ebird} class="font-medium">{row.ebird.name}</span>
-                <.sub2_mark
-                  :if={row.ebird}
-                  id={"sub2-mark-#{row.ebird.id}"}
-                  stats={@sub2_by_sub1[row.ebird.code]}
-                />
-                <span :if={!row.ebird} class="col-span-2 text-sm text-stone-400">
-                  no eBird region
-                </span>
-              </div>
-
-              <.pairing_marker pairing={row.pairing} />
-
-              <%!-- ISO side --%>
-              <div class="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-2 items-baseline">
-                <span :if={row.location} class="font-mono text-sm text-stone-500">
-                  {row.location.iso_code && String.upcase(row.location.iso_code)}
-                </span>
-                <.link
-                  :if={row.location}
-                  navigate={~p"/admin/locations/#{row.location.slug}"}
-                  class="font-medium text-forest-700"
-                  phx-no-format
-                >{row.location.name_en}</.link>
-                <span :if={!row.location} class="col-span-2 text-sm text-stone-400">
-                  no ISO subdivision
-                </span>
-              </div>
-
-              <div class="flex flex-wrap gap-2">
-                <.region_actions
-                  :if={row.ebird}
-                  region={row.ebird}
-                  country={@country}
-                  suggested={suggested_location(row)}
-                />
-              </div>
-            </div>
-
-            <.link_form
-              :if={row.ebird && @linking_id == row.ebird.id}
-              region={row.ebird}
-              country={@country}
-              current_scope={@current_scope}
-            />
-          </li>
-        </ul>
-      </div>
-    </div>
+    </Layouts.app>
     """
   end
 

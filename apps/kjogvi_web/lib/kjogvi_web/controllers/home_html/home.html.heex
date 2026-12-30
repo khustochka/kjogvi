@@ -1,40 +1,42 @@
-<.h1>
-  Birders
-</.h1>
+<Layouts.app flash={@flash} current_scope={@current_scope}>
+  <.h1>
+    Birders
+  </.h1>
 
-<div :if={@users == []} id="users-empty" class="text-center py-16 text-stone-500">
-  <p class="text-lg font-medium">No birders yet</p>
-</div>
-
-<div :if={@users != []} class="md:w-1/2">
-  <div
-    class="flex items-baseline gap-2 pl-10 pr-2 pb-1 text-xs font-medium uppercase tracking-wide text-stone-400"
-    aria-hidden="true"
-  >
-    <span class="grow">Birder</span>
-    <span>Species</span>
+  <div :if={@users == []} id="users-empty" class="text-center py-16 text-stone-500">
+    <p class="text-lg font-medium">No birders yet</p>
   </div>
 
-  <ol
-    id="users-list"
-    class="list-decimal pl-10 marker:text-sm marker:tabular-nums marker:text-stone-400 divide-y divide-stone-200"
-    aria-label="Birders"
-  >
-    <li :for={user <- @users} id={"user-#{user.id}"} class="ps-1">
-      <div class="flex items-baseline gap-2 py-3">
-        <.link navigate={~p"/users/#{user.nickname}"} class="grow no-underline">
-          <span class="font-header font-semibold text-blue-menu">
-            {User.display_name(user)}
-          </span>
-        </.link>
-        <.link
-          navigate={~p"/users/#{user.nickname}/lifelist"}
-          class="text-sm tabular-nums font-medium text-blue-menu underline decoration-blue-menu/30 underline-offset-2 hover:decoration-blue-menu hover:text-blue-menu-hover"
-          aria-label={"#{user.lifelist_size} species observed by #{User.display_name(user)}"}
-        >
-          {user.lifelist_size}
-        </.link>
-      </div>
-    </li>
-  </ol>
-</div>
+  <div :if={@users != []} class="md:w-1/2">
+    <div
+      class="flex items-baseline gap-2 pl-10 pr-2 pb-1 text-xs font-medium uppercase tracking-wide text-stone-400"
+      aria-hidden="true"
+    >
+      <span class="grow">Birder</span>
+      <span>Species</span>
+    </div>
+
+    <ol
+      id="users-list"
+      class="list-decimal pl-10 marker:text-sm marker:tabular-nums marker:text-stone-400 divide-y divide-stone-200"
+      aria-label="Birders"
+    >
+      <li :for={user <- @users} id={"user-#{user.id}"} class="ps-1">
+        <div class="flex items-baseline gap-2 py-3">
+          <.link navigate={~p"/users/#{user.nickname}"} class="grow no-underline">
+            <span class="font-header font-semibold text-blue-menu">
+              {User.display_name(user)}
+            </span>
+          </.link>
+          <.link
+            navigate={~p"/users/#{user.nickname}/lifelist"}
+            class="text-sm tabular-nums font-medium text-blue-menu underline decoration-blue-menu/30 underline-offset-2 hover:decoration-blue-menu hover:text-blue-menu-hover"
+            aria-label={"#{user.lifelist_size} species observed by #{User.display_name(user)}"}
+          >
+            {user.lifelist_size}
+          </.link>
+        </div>
+      </li>
+    </ol>
+  </div>
+</Layouts.app>

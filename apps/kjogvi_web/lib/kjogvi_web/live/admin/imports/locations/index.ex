@@ -298,89 +298,91 @@ defmodule KjogviWeb.Live.Admin.Imports.Locations.Index do
   @impl true
   def render(assigns) do
     ~H"""
-    <.section_nav class="mb-6">
-      <:item href={~p"/admin/locations"}>Common</:item>
-      <:item href={~p"/admin/ebird/locations"}>eBird</:item>
-      <:item href={~p"/admin/imports/locations"} current>Imports</:item>
-    </.section_nav>
+    <Layouts.app flash={@flash} current_scope={@current_scope}>
+      <.section_nav class="mb-6">
+        <:item href={~p"/admin/locations"}>Common</:item>
+        <:item href={~p"/admin/ebird/locations"}>eBird</:item>
+        <:item href={~p"/admin/imports/locations"} current>Imports</:item>
+      </.section_nav>
 
-    <.h1>Location Imports</.h1>
+      <.h1>Location Imports</.h1>
 
-    <div class="lg:grid lg:grid-cols-2 lg:gap-6 lg:items-start">
-      <.restore_card
-        id="restore-common-locations"
-        title="Restore Common Locations"
-        dataset={:common_locations}
-        snapshot_state={@snapshot_states.common_locations}
-        result={@restore_results.common_locations}
-      >
-        <ul class="text-sm text-slate-700 mb-4 space-y-1">
-          <li :for={{type, count} <- @counts}>{Phoenix.Naming.humanize(type)}: {count}</li>
-          <li :if={@counts == []}>No common locations yet.</li>
-        </ul>
-      </.restore_card>
+      <div class="lg:grid lg:grid-cols-2 lg:gap-6 lg:items-start">
+        <.restore_card
+          id="restore-common-locations"
+          title="Restore Common Locations"
+          dataset={:common_locations}
+          snapshot_state={@snapshot_states.common_locations}
+          result={@restore_results.common_locations}
+        >
+          <ul class="text-sm text-slate-700 mb-4 space-y-1">
+            <li :for={{type, count} <- @counts}>{Phoenix.Naming.humanize(type)}: {count}</li>
+            <li :if={@counts == []}>No common locations yet.</li>
+          </ul>
+        </.restore_card>
 
-      <.dump_card
-        id="dump-common-locations"
-        title="Dump Common Locations"
-        dataset={:common_locations}
-        snapshot_state={@snapshot_states.common_locations}
-        result={@dump_results.common_locations}
-        empty={@counts == []}
-        empty_notice="Nothing to dump: there are no common locations."
-      />
+        <.dump_card
+          id="dump-common-locations"
+          title="Dump Common Locations"
+          dataset={:common_locations}
+          snapshot_state={@snapshot_states.common_locations}
+          result={@dump_results.common_locations}
+          empty={@counts == []}
+          empty_notice="Nothing to dump: there are no common locations."
+        />
 
-      <.restore_card
-        id="restore-ebird-locations"
-        title="Restore eBird Locations"
-        dataset={:ebird_locations}
-        snapshot_state={@snapshot_states.ebird_locations}
-        result={@restore_results.ebird_locations}
-      >
-        <ul class="text-sm text-slate-700 mb-4 space-y-1">
-          <li :for={{type, %{total: total, matched: matched}} <- @ebird_stats.counts}>
-            {Phoenix.Naming.humanize(type)}: {total} ({matched} matched)
-          </li>
-          <li :if={@ebird_stats.counts == []}>No eBird locations yet.</li>
-          <li :if={@ebird_stats.counts != []}>
-            Matched: {@ebird_stats.matched} of {@ebird_stats.total}
-          </li>
-        </ul>
-      </.restore_card>
+        <.restore_card
+          id="restore-ebird-locations"
+          title="Restore eBird Locations"
+          dataset={:ebird_locations}
+          snapshot_state={@snapshot_states.ebird_locations}
+          result={@restore_results.ebird_locations}
+        >
+          <ul class="text-sm text-slate-700 mb-4 space-y-1">
+            <li :for={{type, %{total: total, matched: matched}} <- @ebird_stats.counts}>
+              {Phoenix.Naming.humanize(type)}: {total} ({matched} matched)
+            </li>
+            <li :if={@ebird_stats.counts == []}>No eBird locations yet.</li>
+            <li :if={@ebird_stats.counts != []}>
+              Matched: {@ebird_stats.matched} of {@ebird_stats.total}
+            </li>
+          </ul>
+        </.restore_card>
 
-      <.dump_card
-        id="dump-ebird-locations"
-        title="Dump eBird Locations"
-        dataset={:ebird_locations}
-        snapshot_state={@snapshot_states.ebird_locations}
-        result={@dump_results.ebird_locations}
-        empty={@ebird_stats.counts == []}
-        empty_notice="Nothing to dump: there are no eBird locations."
-      />
-    </div>
+        <.dump_card
+          id="dump-ebird-locations"
+          title="Dump eBird Locations"
+          dataset={:ebird_locations}
+          snapshot_state={@snapshot_states.ebird_locations}
+          result={@dump_results.ebird_locations}
+          empty={@ebird_stats.counts == []}
+          empty_notice="Nothing to dump: there are no eBird locations."
+        />
+      </div>
 
-    <.h2 id="initial-imports" class="mt-4 mb-4">Initial Imports</.h2>
-    <p class="text-sm text-slate-700 mb-6">
-      Bootstrap tools that fill the tables from the raw sources; the curated
-      snapshots above are the usual seed path.
-    </p>
+      <.h2 id="initial-imports" class="mt-4 mb-4">Initial Imports</.h2>
+      <p class="text-sm text-slate-700 mb-6">
+        Bootstrap tools that fill the tables from the raw sources; the curated
+        snapshots above are the usual seed path.
+      </p>
 
-    <div class="lg:grid lg:grid-cols-2 lg:gap-6 lg:items-start">
-      <section id="iso-import" class="border border-slate-300 rounded-lg p-6 mb-8 lg:mb-0">
-        <.h2 class="mb-4!">ISO 3166 Import</.h2>
-        <.live_component module={Imports.Locations.Iso} id="locations-import" />
-      </section>
+      <div class="lg:grid lg:grid-cols-2 lg:gap-6 lg:items-start">
+        <section id="iso-import" class="border border-slate-300 rounded-lg p-6 mb-8 lg:mb-0">
+          <.h2 class="mb-4!">ISO 3166 Import</.h2>
+          <.live_component module={Imports.Locations.Iso} id="locations-import" />
+        </section>
 
-      <section id="ebird-import" class="border border-slate-300 rounded-lg p-6 mb-8 lg:mb-0">
-        <.h2 class="mb-4!">eBird Regions Import</.h2>
-        <.live_component module={Imports.Locations.Ebird} id="ebird-regions-import" />
-      </section>
+        <section id="ebird-import" class="border border-slate-300 rounded-lg p-6 mb-8 lg:mb-0">
+          <.h2 class="mb-4!">eBird Regions Import</.h2>
+          <.live_component module={Imports.Locations.Ebird} id="ebird-regions-import" />
+        </section>
 
-      <section id="changelog-apply" class="border border-slate-300 rounded-lg p-6 mb-8 lg:mb-0">
-        <.h2 class="mb-4!">Common Locations Changelog</.h2>
-        <.live_component module={Imports.Locations.Changelog} id="locations-changelog-apply" />
-      </section>
-    </div>
+        <section id="changelog-apply" class="border border-slate-300 rounded-lg p-6 mb-8 lg:mb-0">
+          <.h2 class="mb-4!">Common Locations Changelog</.h2>
+          <.live_component module={Imports.Locations.Changelog} id="locations-changelog-apply" />
+        </section>
+      </div>
+    </Layouts.app>
     """
   end
 end

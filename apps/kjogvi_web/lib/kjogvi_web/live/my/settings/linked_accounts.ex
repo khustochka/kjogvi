@@ -16,70 +16,76 @@ defmodule KjogviWeb.Live.My.Settings.LinkedAccounts do
 
   def render(assigns) do
     ~H"""
-    <.h1>Account Settings</.h1>
+    <Layouts.app flash={@flash} current_scope={@current_scope}>
+      <.h1>Account Settings</.h1>
 
-    <.account_settings active={:linked_accounts}>
-      <.h2>Linked accounts</.h2>
+      <.account_settings active={:linked_accounts}>
+        <.h2>Linked accounts</.h2>
 
-      <p :if={not @birdnik_enabled} id="no-linked-accounts" class="mt-8 text-zinc-600">
-        No linked accounts are available.
-      </p>
-
-      <section :if={@birdnik_enabled} id="birdnik-account" class="mt-8">
-        <h3 class="text-xl font-header font-semibold leading-none text-zinc-500">
-          Birdnik
-        </h3>
-        <p class="mt-2 text-sm text-zinc-500">
-          Used to import external checklists through Birdnik.
+        <p :if={not @birdnik_enabled} id="no-linked-accounts" class="mt-8 text-zinc-600">
+          No linked accounts are available.
         </p>
 
-        <.form
-          for={@birdnik_form}
-          id="birdnik_form"
-          phx-change="validate_birdnik"
-          phx-submit="save_birdnik"
-          class="mt-6 space-y-6"
-        >
-          <CoreComponents.input
-            field={@birdnik_form[:username]}
-            type="text"
-            label="Username"
-            autocomplete="off"
-            data-1p-ignore
-            required
-          />
-          <.input
-            name="birdnik[credentials][password]"
-            id="birdnik_password"
-            type="password"
-            label="Password"
-            value=""
-            autocomplete="off"
-            data-1p-ignore
-            placeholder={@birdnik_password_saved? && "Encrypted"}
-            class="placeholder:italic placeholder:text-zinc-400"
-            aria-describedby={@birdnik_password_saved? && "birdnik-password-saved"}
-          />
-          <p :if={@birdnik_password_saved?} id="birdnik-password-saved" class="text-sm text-zinc-500">
-            A password is saved. Leave blank to keep it.
+        <section :if={@birdnik_enabled} id="birdnik-account" class="mt-8">
+          <h3 class="text-xl font-header font-semibold leading-none text-zinc-500">
+            Birdnik
+          </h3>
+          <p class="mt-2 text-sm text-zinc-500">
+            Used to import external checklists through Birdnik.
           </p>
 
-          <div class="flex flex-wrap items-center gap-4">
-            <.button phx-disable-with="Saving...">Save</.button>
-            <.button
-              :if={@birdnik_account.id}
-              id="remove-birdnik"
-              type="button"
-              variant="danger"
-              phx-click="remove_birdnik"
-              data-confirm="Remove your Birdnik account?"
+          <.form
+            for={@birdnik_form}
+            id="birdnik_form"
+            phx-change="validate_birdnik"
+            phx-submit="save_birdnik"
+            class="mt-6 space-y-6"
+          >
+            <CoreComponents.input
+              field={@birdnik_form[:username]}
+              type="text"
+              label="Username"
+              autocomplete="off"
+              data-1p-ignore
+              required
+            />
+            <.input
+              name="birdnik[credentials][password]"
+              id="birdnik_password"
+              type="password"
+              label="Password"
+              value=""
+              autocomplete="off"
+              data-1p-ignore
+              placeholder={@birdnik_password_saved? && "Encrypted"}
+              class="placeholder:italic placeholder:text-zinc-400"
+              aria-describedby={@birdnik_password_saved? && "birdnik-password-saved"}
+            />
+            <p
+              :if={@birdnik_password_saved?}
+              id="birdnik-password-saved"
+              class="text-sm text-zinc-500"
             >
-              Remove
-            </.button>
-          </div>
-        </.form>
-      </section>
-    </.account_settings>
+              A password is saved. Leave blank to keep it.
+            </p>
+
+            <div class="flex flex-wrap items-center gap-4">
+              <.button phx-disable-with="Saving...">Save</.button>
+              <.button
+                :if={@birdnik_account.id}
+                id="remove-birdnik"
+                type="button"
+                variant="danger"
+                phx-click="remove_birdnik"
+                data-confirm="Remove your Birdnik account?"
+              >
+                Remove
+              </.button>
+            </div>
+          </.form>
+        </section>
+      </.account_settings>
+    </Layouts.app>
     """
   end
 

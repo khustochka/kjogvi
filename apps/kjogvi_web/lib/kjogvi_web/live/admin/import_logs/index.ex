@@ -36,60 +36,62 @@ defmodule KjogviWeb.Live.Admin.ImportLogs.Index do
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="space-y-6">
-      <.h1>Import Logs</.h1>
+    <Layouts.app flash={@flash} current_scope={@current_scope}>
+      <div class="space-y-6">
+        <.h1>Import Logs</.h1>
 
-      <nav aria-label="Filter import logs">
-        <ul class="flex gap-2">
-          <li>
-            <.link patch={~p"/admin/import_logs"} class={filter_class(@filter == :all)}>All</.link>
-          </li>
-          <li>
+        <nav aria-label="Filter import logs">
+          <ul class="flex gap-2">
+            <li>
+              <.link patch={~p"/admin/import_logs"} class={filter_class(@filter == :all)}>All</.link>
+            </li>
+            <li>
+              <.link
+                patch={~p"/admin/import_logs?status=issues"}
+                class={filter_class(@filter == :issues)}
+                phx-no-format
+              >With issues</.link>
+            </li>
+          </ul>
+        </nav>
+
+        <p :if={@import_logs == []} class="text-sm text-stone-500">No import runs.</p>
+
+        <ul :if={@import_logs != []} id="import-logs" class="space-y-2">
+          <li
+            :for={log <- @import_logs}
+            id={"import-log-#{log.id}"}
+            class="flex flex-wrap items-baseline gap-x-3 gap-y-1 border border-stone-200 rounded-lg px-4 py-3"
+          >
+            <span class="text-sm text-stone-500"><.import_time at={log.inserted_at} /></span>
+            <span class="font-header font-bold text-forest-800">{log.user.nickname}</span>
+            <span class="font-medium">{Kjogvi.Types.ImportSource.label(log.source)}</span>
+            <.import_status_badge status={log.status} />
+            <span
+              :if={ImportLog.finished?(log) && log.upload_key}
+              class="text-xs font-medium rounded-full px-2 py-0.5 bg-stone-100 text-stone-600"
+            >
+              Upload retained
+            </span>
+            <span :if={import_details(log)} class="text-sm text-stone-600">
+              {import_details(log)}
+            </span>
             <.link
-              patch={~p"/admin/import_logs?status=issues"}
-              class={filter_class(@filter == :issues)}
-              phx-no-format
-            >With issues</.link>
+              navigate={~p"/admin/import_logs/#{log}"}
+              class="ml-auto self-center inline-block rounded border border-forest-300 bg-forest-50 px-2 py-0.5 text-xs font-medium text-forest-700 no-underline hover:bg-forest-100"
+            >Details</.link>
           </li>
         </ul>
-      </nav>
 
-      <p :if={@import_logs == []} class="text-sm text-stone-500">No import runs.</p>
-
-      <ul :if={@import_logs != []} id="import-logs" class="space-y-2">
-        <li
-          :for={log <- @import_logs}
-          id={"import-log-#{log.id}"}
-          class="flex flex-wrap items-baseline gap-x-3 gap-y-1 border border-stone-200 rounded-lg px-4 py-3"
-        >
-          <span class="text-sm text-stone-500"><.import_time at={log.inserted_at} /></span>
-          <span class="font-header font-bold text-forest-800">{log.user.nickname}</span>
-          <span class="font-medium">{Kjogvi.Types.ImportSource.label(log.source)}</span>
-          <.import_status_badge status={log.status} />
-          <span
-            :if={ImportLog.finished?(log) && log.upload_key}
-            class="text-xs font-medium rounded-full px-2 py-0.5 bg-stone-100 text-stone-600"
-          >
-            Upload retained
-          </span>
-          <span :if={import_details(log)} class="text-sm text-stone-600">
-            {import_details(log)}
-          </span>
-          <.link
-            navigate={~p"/admin/import_logs/#{log}"}
-            class="ml-auto self-center inline-block rounded border border-forest-300 bg-forest-50 px-2 py-0.5 text-xs font-medium text-forest-700 no-underline hover:bg-forest-100"
-          >Details</.link>
-        </li>
-      </ul>
-
-      <.pagination
-        id="import-logs-pagination"
-        meta={@meta}
-        path={paginated_logs_path(@filter)}
-        class="mt-6"
-        anchor="import-logs"
-      />
-    </div>
+        <.pagination
+          id="import-logs-pagination"
+          meta={@meta}
+          path={paginated_logs_path(@filter)}
+          class="mt-6"
+          anchor="import-logs"
+        />
+      </div>
+    </Layouts.app>
     """
   end
 

@@ -124,54 +124,87 @@ defmodule KjogviWeb.Live.My.Images.Form do
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="space-y-6">
-      <nav id="image-breadcrumbs" class="text-sm text-stone-500">
-        <.breadcrumb_link href={~p"/my/images"}>Images</.breadcrumb_link>
-        <span class="mx-1 text-stone-400">/</span>
-        <%= if @live_action == :edit do %>
-          <.breadcrumb_link href={~p"/my/images/#{@image.id}"} phx-no-format>{@image.title || @image.slug}</.breadcrumb_link>
+    <Layouts.app flash={@flash} current_scope={@current_scope}>
+      <div class="space-y-6">
+        <nav id="image-breadcrumbs" class="text-sm text-stone-500">
+          <.breadcrumb_link href={~p"/my/images"}>Images</.breadcrumb_link>
           <span class="mx-1 text-stone-400">/</span>
-          <span class="text-stone-700">Edit</span>
-        <% else %>
-          <span class="text-stone-700">Add</span>
-        <% end %>
-      </nav>
+          <%= if @live_action == :edit do %>
+            <.breadcrumb_link href={~p"/my/images/#{@image.id}"} phx-no-format>{@image.title || @image.slug}</.breadcrumb_link>
+            <span class="mx-1 text-stone-400">/</span>
+            <span class="text-stone-700">Edit</span>
+          <% else %>
+            <span class="text-stone-700">Add</span>
+          <% end %>
+        </nav>
 
-      <.h1>{@page_title}</.h1>
+        <.h1>{@page_title}</.h1>
 
-      <%!-- Edit-only: the current image with a button to reveal the replace
-            drop zone, and the standalone replace sub-form. --%>
-      <div :if={@live_action == :edit} class="space-y-4">
-        <div
-          :if={not @replacing?}
-          id="current-image-panel"
-          class="flex flex-col items-center gap-3 rounded-xl border border-stone-200 bg-stone-50 p-6"
-        >
-          <img
-            src={Images.url(@image, :medium)}
-            alt={@image.title || @image.slug}
-            class="max-h-72 max-w-full rounded-lg object-contain shadow"
-          />
-
-          <button
-            id="replace-file-button"
-            type="button"
-            phx-click="start_replace"
-            class="inline-flex items-center gap-2 text-sm text-forest-600 hover:underline"
+        <%!-- Edit-only: the current image with a button to reveal the replace
+              drop zone, and the standalone replace sub-form. --%>
+        <div :if={@live_action == :edit} class="space-y-4">
+          <div
+            :if={not @replacing?}
+            id="current-image-panel"
+            class="flex flex-col items-center gap-3 rounded-xl border border-stone-200 bg-stone-50 p-6"
           >
-            <.icon name="hero-arrow-path" class="w-4 h-4" /> Replace file
-          </button>
+            <img
+              src={Images.url(@image, :medium)}
+              alt={@image.title || @image.slug}
+              class="max-h-72 max-w-full rounded-lg object-contain shadow"
+            />
+
+            <button
+              id="replace-file-button"
+              type="button"
+              phx-click="start_replace"
+              class="inline-flex items-center gap-2 text-sm text-forest-600 hover:underline"
+            >
+              <.icon name="hero-arrow-path" class="w-4 h-4" /> Replace file
+            </button>
+          </div>
+
+          <form
+            :if={@replacing?}
+            id="replace-file-form"
+            phx-submit="replace"
+            phx-change="validate_upload"
+            class="space-y-4"
+          >
+            <.image_drop_zone
+              id="replace-drop-zone"
+              upload={@uploads.image}
+              uploaded?={@uploaded?}
+              client_name={@client_name}
+              client_size={@client_size}
+              client_preview?={true}
+            />
+
+            <div class="flex gap-4">
+              <button
+                type="submit"
+                disabled={not @uploaded?}
+                phx-disable-with="Replacing..."
+                class="inline-flex items-center gap-2 rounded-lg bg-green-600 px-6 py-2 text-sm font-semibold text-white hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Replace File
+              </button>
+              <button
+                type="button"
+                phx-click="cancel_replace"
+                class="inline-flex items-center rounded-lg border border-red-300 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
         </div>
 
-        <form
-          :if={@replacing?}
-          id="replace-file-form"
-          phx-submit="replace"
-          phx-change="validate_upload"
-          class="space-y-4"
-        >
+        <.form for={@form} id="image-form" phx-submit="save" phx-change="validate" class="space-y-6">
+          <%!-- New-only: the drop zone gates the rest of the form. --%>
           <.image_drop_zone
-            id="replace-drop-zone"
+            :if={@live_action == :new}
+            id="upload-drop-zone"
             upload={@uploads.image}
             uploaded?={@uploaded?}
             client_name={@client_name}
@@ -179,79 +212,53 @@ defmodule KjogviWeb.Live.My.Images.Form do
             client_preview?={true}
           />
 
-          <div class="flex gap-4">
-            <button
-              type="submit"
-              disabled={not @uploaded?}
-              phx-disable-with="Replacing..."
-              class="inline-flex items-center gap-2 rounded-lg bg-green-600 px-6 py-2 text-sm font-semibold text-white hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              Replace File
-            </button>
-            <button
-              type="button"
-              phx-click="cancel_replace"
-              class="inline-flex items-center rounded-lg border border-red-300 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50"
-            >
-              Cancel
-            </button>
-          </div>
-        </form>
-      </div>
+          <div :if={@live_action == :edit or @uploaded?} class="space-y-4">
+            <CoreComponents.input field={@form[:slug]} label="Slug" required />
+            <CoreComponents.input field={@form[:title]} label="Title" />
+            <CoreComponents.input field={@form[:description]} type="textarea" label="Description" />
+            <div class="w-32">
+              <CoreComponents.input
+                field={@form[:sort_order]}
+                type="number"
+                label="Sort order"
+                min="0"
+              />
+            </div>
 
-      <.form for={@form} id="image-form" phx-submit="save" phx-change="validate" class="space-y-6">
-        <%!-- New-only: the drop zone gates the rest of the form. --%>
-        <.image_drop_zone
-          :if={@live_action == :new}
-          id="upload-drop-zone"
-          upload={@uploads.image}
-          uploaded?={@uploaded?}
-          client_name={@client_name}
-          client_size={@client_size}
-          client_preview?={true}
-        />
+            <.live_component
+              module={ImageObservations}
+              id="image-observations"
+              current_user={@current_scope.current_user}
+              date={@observation_date}
+              selected={@selected_observations}
+            />
 
-        <div :if={@live_action == :edit or @uploaded?} class="space-y-4">
-          <CoreComponents.input field={@form[:slug]} label="Slug" required />
-          <CoreComponents.input field={@form[:title]} label="Title" />
-          <CoreComponents.input field={@form[:description]} type="textarea" label="Description" />
-          <div class="w-32">
-            <CoreComponents.input field={@form[:sort_order]} type="number" label="Sort order" min="0" />
-          </div>
-
-          <.live_component
-            module={ImageObservations}
-            id="image-observations"
-            current_user={@current_scope.current_user}
-            date={@observation_date}
-            selected={@selected_observations}
-          />
-
-          <div class="space-y-2 pt-2 border-t border-stone-200">
-            <p
-              :if={@live_action == :edit and @replacing? and @uploaded?}
-              id="save-replaces-file-hint"
-              class="text-sm text-red-600"
-            >
-              Saving will also replace the image file.
-            </p>
-
-            <div class="flex gap-4">
-              <button
-                type="submit"
-                phx-disable-with="Saving..."
-                class="inline-flex items-center gap-2 rounded-lg bg-green-600 px-6 py-2 text-sm font-semibold text-white hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed"
+            <div class="space-y-2 pt-2 border-t border-stone-200">
+              <p
+                :if={@live_action == :edit and @replacing? and @uploaded?}
+                id="save-replaces-file-hint"
+                class="text-sm text-red-600"
               >
-                {if @live_action == :new, do: "Save Image", else: "Save Changes"}
-              </button>
-              <.action_button navigate={cancel_path(@live_action, @image)} variant="secondary">
-                Cancel
-              </.action_button>
+                Saving will also replace the image file.
+              </p>
+
+              <div class="flex gap-4">
+                <button
+                  type="submit"
+                  phx-disable-with="Saving..."
+                  class="inline-flex items-center gap-2 rounded-lg bg-green-600 px-6 py-2 text-sm font-semibold text-white hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {if @live_action == :new, do: "Save Image", else: "Save Changes"}
+                </button>
+                <.action_button navigate={cancel_path(@live_action, @image)} variant="secondary">
+                  Cancel
+                </.action_button>
+              </div>
             </div>
           </div>
-        </div>
-      </.form>
-    </div>
+        </.form>
+      </div>
+    </Layouts.app>
     """
   end
 

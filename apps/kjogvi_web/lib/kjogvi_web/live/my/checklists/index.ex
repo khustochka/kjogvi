@@ -157,50 +157,52 @@ defmodule KjogviWeb.Live.My.Checklists.Index do
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="mb-4 flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
-      <.h1 class="mt-0! mb-0! leading-none">
-        Checklists
-      </.h1>
-      <.action_button navigate={~p"/my/checklists/new"} icon="hero-plus">New Checklist</.action_button>
-    </div>
+    <Layouts.app flash={@flash} current_scope={@current_scope}>
+      <div class="mb-4 flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <.h1 class="mt-0! mb-0! leading-none">
+          Checklists
+        </.h1>
+        <.action_button navigate={~p"/my/checklists/new"} icon="hero-plus">New Checklist</.action_button>
+      </div>
 
-    <ChecklistSearchFilter.checklist_search_filter
-      filter={@filter}
-      user={@current_scope.current_user}
-      scope={@current_scope}
-      taxon_label={@taxon_label}
-      preferences={@preferences}
-    />
+      <ChecklistSearchFilter.checklist_search_filter
+        filter={@filter}
+        user={@current_scope.current_user}
+        scope={@current_scope}
+        taxon_label={@taxon_label}
+        preferences={@preferences}
+      />
 
-    <p :if={Enum.empty?(@checklists) and Filter.blank?(@filter)} class="text-stone-500">
-      No checklists yet.
-    </p>
-    <p :if={Enum.empty?(@checklists) and not Filter.blank?(@filter)} class="text-stone-500">
-      No checklists match the current filter.
-    </p>
+      <p :if={Enum.empty?(@checklists) and Filter.blank?(@filter)} class="text-stone-500">
+        No checklists yet.
+      </p>
+      <p :if={Enum.empty?(@checklists) and not Filter.blank?(@filter)} class="text-stone-500">
+        No checklists match the current filter.
+      </p>
 
-    <.pagination
-      id="checklists-pagination-top"
-      meta={@meta}
-      path={paginated_checklist_path(@filter)}
-      label="Pagination (top)"
-      class="mb-2"
-      anchor="checklists-pagination-top"
-    />
+      <.pagination
+        id="checklists-pagination-top"
+        meta={@meta}
+        path={paginated_checklist_path(@filter)}
+        label="Pagination (top)"
+        class="mb-2"
+        anchor="checklists-pagination-top"
+      />
 
-    <.checklist_list
-      id="checklists"
-      checklists={@checklists}
-      preferences={@preferences}
-      on_delete="delete"
-    />
+      <.checklist_list
+        id="checklists"
+        checklists={@checklists}
+        preferences={@preferences}
+        on_delete="delete"
+      />
 
-    <.pagination
-      id="checklists-pagination"
-      meta={@meta}
-      path={paginated_checklist_path(@filter)}
-      anchor="checklists-pagination-top"
-    />
+      <.pagination
+        id="checklists-pagination"
+        meta={@meta}
+        path={paginated_checklist_path(@filter)}
+        anchor="checklists-pagination-top"
+      />
+    </Layouts.app>
     """
   end
 

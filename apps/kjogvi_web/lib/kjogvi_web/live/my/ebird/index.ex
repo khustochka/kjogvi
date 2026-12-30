@@ -19,15 +19,17 @@ defmodule KjogviWeb.Live.My.Ebird.Index do
 
   def render(assigns) do
     ~H"""
-    <.h1>eBird Import</.h1>
+    <Layouts.app flash={@flash} current_scope={@current_scope}>
+      <.h1>eBird Import</.h1>
 
-    <div class="border border-slate-300 rounded-lg p-6 mb-8 lg:max-w-2xl">
-      <.live_component
-        module={Imports.EbirdCsv}
-        user={@current_scope.current_user}
-        id="ebird-csv-import"
-      />
-    </div>
+      <div class="border border-slate-300 rounded-lg p-6 mb-8 lg:max-w-2xl">
+        <.live_component
+          module={Imports.EbirdCsv}
+          user={@current_scope.current_user}
+          id="ebird-csv-import"
+        />
+      </div>
+    </Layouts.app>
     """
   end
 end

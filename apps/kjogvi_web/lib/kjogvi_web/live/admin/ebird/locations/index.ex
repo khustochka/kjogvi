@@ -145,168 +145,170 @@ defmodule KjogviWeb.Live.Admin.Ebird.Locations.Index do
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="space-y-6">
-      <.section_nav>
-        <:item href={~p"/admin/locations"}>Common</:item>
-        <:item href={~p"/admin/ebird/locations"} current>eBird</:item>
-        <:item href={~p"/admin/imports/locations"}>Imports</:item>
-      </.section_nav>
+    <Layouts.app flash={@flash} current_scope={@current_scope}>
+      <div class="space-y-6">
+        <.section_nav>
+          <:item href={~p"/admin/locations"}>Common</:item>
+          <:item href={~p"/admin/ebird/locations"} current>eBird</:item>
+          <:item href={~p"/admin/imports/locations"}>Imports</:item>
+        </.section_nav>
 
-      <div class="flex flex-wrap items-end justify-between gap-4">
-        <.h1 class="mb-0!">
-          eBird Locations
-        </.h1>
-        <div class="flex flex-wrap items-stretch gap-3 mb-1">
-          <.button
-            :if={@countries != []}
-            id="run-bulk-match-button"
-            phx-click="run_bulk_match"
-            disabled={@running_bulk}
-            data-confirm="Link every eBird country by code and every perfectly-matched country's subdivisions? Existing links are left untouched."
-            class="flex items-center"
-          >
-            {bulk_match_label(@running_bulk)}
-          </.button>
-          <div class="inline-flex items-baseline gap-2 bg-forest-600 text-white px-3 py-2 rounded-lg">
-            <span id="ebird-countries-count" class="text-lg font-header font-bold tracking-tight">
-              {length(@countries)}
-            </span>
-            <span class="text-forest-100 text-sm font-medium">countries</span>
-          </div>
-          <div class="inline-flex items-baseline gap-2 bg-stone-700 text-white px-3 py-2 rounded-lg">
-            <span id="ebird-locations-count" class="text-lg font-header font-bold tracking-tight">
-              {Number.delimit(@total_locations)}
-            </span>
-            <span class="text-stone-300 text-sm font-medium">locations</span>
+        <div class="flex flex-wrap items-end justify-between gap-4">
+          <.h1 class="mb-0!">
+            eBird Locations
+          </.h1>
+          <div class="flex flex-wrap items-stretch gap-3 mb-1">
+            <.button
+              :if={@countries != []}
+              id="run-bulk-match-button"
+              phx-click="run_bulk_match"
+              disabled={@running_bulk}
+              data-confirm="Link every eBird country by code and every perfectly-matched country's subdivisions? Existing links are left untouched."
+              class="flex items-center"
+            >
+              {bulk_match_label(@running_bulk)}
+            </.button>
+            <div class="inline-flex items-baseline gap-2 bg-forest-600 text-white px-3 py-2 rounded-lg">
+              <span id="ebird-countries-count" class="text-lg font-header font-bold tracking-tight">
+                {length(@countries)}
+              </span>
+              <span class="text-forest-100 text-sm font-medium">countries</span>
+            </div>
+            <div class="inline-flex items-baseline gap-2 bg-stone-700 text-white px-3 py-2 rounded-lg">
+              <span id="ebird-locations-count" class="text-lg font-header font-bold tracking-tight">
+                {Number.delimit(@total_locations)}
+              </span>
+              <span class="text-stone-300 text-sm font-medium">locations</span>
+            </div>
           </div>
         </div>
-      </div>
 
-      <%!-- Completeness filter: the "what still needs linking" work queue --%>
-      <ul id="ebird-work-filter" class="flex flex-wrap items-baseline gap-2">
-        <li class="text-sm font-medium text-stone-500 mr-1">Show</li>
-        <.inline_filter_pill
-          selected={not @only_incomplete}
-          href={~p"/admin/ebird/locations?#{filter_params(@status, false, @only_sub2)}"}
-        >
-          All ({length(@countries)})
-        </.inline_filter_pill>
-        <.inline_filter_pill
-          selected={@only_incomplete}
-          active={@incomplete_count > 0}
-          href={~p"/admin/ebird/locations?#{filter_params(@status, true, @only_sub2)}"}
-        >
-          Not fully linked ({@incomplete_count})
-        </.inline_filter_pill>
-      </ul>
+        <%!-- Completeness filter: the "what still needs linking" work queue --%>
+        <ul id="ebird-work-filter" class="flex flex-wrap items-baseline gap-2">
+          <li class="text-sm font-medium text-stone-500 mr-1">Show</li>
+          <.inline_filter_pill
+            selected={not @only_incomplete}
+            href={~p"/admin/ebird/locations?#{filter_params(@status, false, @only_sub2)}"}
+          >
+            All ({length(@countries)})
+          </.inline_filter_pill>
+          <.inline_filter_pill
+            selected={@only_incomplete}
+            active={@incomplete_count > 0}
+            href={~p"/admin/ebird/locations?#{filter_params(@status, true, @only_sub2)}"}
+          >
+            Not fully linked ({@incomplete_count})
+          </.inline_filter_pill>
+        </ul>
 
-      <%!-- Status filter --%>
-      <ul id="ebird-status-filter" class="flex flex-wrap items-baseline gap-2">
-        <li class="text-sm font-medium text-stone-500 mr-1">Status</li>
-        <.inline_filter_pill
-          selected={@status == nil}
-          href={~p"/admin/ebird/locations?#{filter_params(nil, @only_incomplete, @only_sub2)}"}
-        >
-          All ({length(@countries)})
-        </.inline_filter_pill>
-        <.inline_filter_pill
-          :for={status <- @statuses}
-          selected={@status == status}
-          active={Map.get(@status_counts, status, 0) > 0}
-          href={~p"/admin/ebird/locations?#{filter_params(status, @only_incomplete, @only_sub2)}"}
-        >
-          {ebird_status_label(status)} ({Map.get(@status_counts, status, 0)})
-        </.inline_filter_pill>
-      </ul>
+        <%!-- Status filter --%>
+        <ul id="ebird-status-filter" class="flex flex-wrap items-baseline gap-2">
+          <li class="text-sm font-medium text-stone-500 mr-1">Status</li>
+          <.inline_filter_pill
+            selected={@status == nil}
+            href={~p"/admin/ebird/locations?#{filter_params(nil, @only_incomplete, @only_sub2)}"}
+          >
+            All ({length(@countries)})
+          </.inline_filter_pill>
+          <.inline_filter_pill
+            :for={status <- @statuses}
+            selected={@status == status}
+            active={Map.get(@status_counts, status, 0) > 0}
+            href={~p"/admin/ebird/locations?#{filter_params(status, @only_incomplete, @only_sub2)}"}
+          >
+            {ebird_status_label(status)} ({Map.get(@status_counts, status, 0)})
+          </.inline_filter_pill>
+        </ul>
 
-      <%!-- Subdivision2 filter --%>
-      <ul id="ebird-sub2-filter" class="flex flex-wrap items-baseline gap-2">
-        <li class="text-sm font-medium text-stone-500 mr-1">Subdivision2</li>
-        <.inline_filter_pill
-          selected={not @only_sub2}
-          href={~p"/admin/ebird/locations?#{filter_params(@status, @only_incomplete, false)}"}
-        >
-          All ({length(@countries)})
-        </.inline_filter_pill>
-        <.inline_filter_pill
-          selected={@only_sub2}
-          active={@sub2_count > 0}
-          href={~p"/admin/ebird/locations?#{filter_params(@status, @only_incomplete, true)}"}
-        >
-          With subdivision2 ({@sub2_count})
-        </.inline_filter_pill>
-      </ul>
+        <%!-- Subdivision2 filter --%>
+        <ul id="ebird-sub2-filter" class="flex flex-wrap items-baseline gap-2">
+          <li class="text-sm font-medium text-stone-500 mr-1">Subdivision2</li>
+          <.inline_filter_pill
+            selected={not @only_sub2}
+            href={~p"/admin/ebird/locations?#{filter_params(@status, @only_incomplete, false)}"}
+          >
+            All ({length(@countries)})
+          </.inline_filter_pill>
+          <.inline_filter_pill
+            selected={@only_sub2}
+            active={@sub2_count > 0}
+            href={~p"/admin/ebird/locations?#{filter_params(@status, @only_incomplete, true)}"}
+          >
+            With subdivision2 ({@sub2_count})
+          </.inline_filter_pill>
+        </ul>
 
-      <%!-- Countries --%>
-      <ul
-        :if={@filtered_countries != []}
-        class="border border-stone-200 rounded-lg divide-y divide-stone-100"
-      >
-        <li
-          :for={%{ebird_location: country, stats: stats} <- @filtered_countries}
-          id={"ebird-country-#{country.code}"}
-          class={[
-            "px-4 py-2.5 flex flex-wrap items-center gap-x-3 gap-y-1",
-            fully_linked?(stats) && "bg-forest-50"
-          ]}
+        <%!-- Countries --%>
+        <ul
+          :if={@filtered_countries != []}
+          class="border border-stone-200 rounded-lg divide-y divide-stone-100"
         >
-          <span class="font-mono text-sm text-stone-500 w-10 shrink-0">{country.code}</span>
-          <.link
-            navigate={~p"/admin/ebird/locations/#{country.code}"}
-            class="font-medium text-forest-700"
-            phx-no-format
-          >{country.name}</.link>
-          <.ebird_status_badge status={stats.status} />
-          <span :if={stats.sub1_total > 0} class="text-sm text-stone-500">
-            {stats.sub1_linked}/{stats.sub1_total} subdivisions linked
-          </span>
-          <span
-            :if={stats.sub2_total > 0}
+          <li
+            :for={%{ebird_location: country, stats: stats} <- @filtered_countries}
+            id={"ebird-country-#{country.code}"}
             class={[
-              "text-sm",
-              (stats.sub2_linked == stats.sub2_total && "text-forest-600") || "text-stone-500"
+              "px-4 py-2.5 flex flex-wrap items-center gap-x-3 gap-y-1",
+              fully_linked?(stats) && "bg-forest-50"
             ]}
-            title="eBird subdivision2 regions imported as common locations"
           >
-            {Number.delimit(stats.sub2_linked)}/{Number.delimit(stats.sub2_total)} sub2 imported
-          </span>
-          <span
-            :if={stats.iso_extra > 0 and stats.sub1_total > 0}
-            class="text-sm text-stone-500"
-            title="ISO subdivisions with no eBird counterpart"
-          >
-            {stats.iso_extra} ISO-only
-          </span>
-          <%!-- eBird models the country as one unit: its ISO subdivisions are
-          context, not work left over. --%>
-          <span
-            :if={stats.iso_extra > 0 and stats.sub1_total == 0}
-            class="text-sm text-stone-400"
-            title="eBird has no subdivisions for this country; ISO does"
-          >
-            {stats.iso_extra} in ISO only
-          </span>
-          <span :if={country.location} class="ml-auto flex items-center gap-1 text-sm">
-            <span class="text-stone-400">&rarr;</span>
+            <span class="font-mono text-sm text-stone-500 w-10 shrink-0">{country.code}</span>
             <.link
-              navigate={~p"/admin/locations/#{country.location.slug}"}
-              class="text-forest-700"
+              navigate={~p"/admin/ebird/locations/#{country.code}"}
+              class="font-medium text-forest-700"
               phx-no-format
-            >{Location.long_name(:private, country.location)}</.link>
-          </span>
-        </li>
-      </ul>
+            >{country.name}</.link>
+            <.ebird_status_badge status={stats.status} />
+            <span :if={stats.sub1_total > 0} class="text-sm text-stone-500">
+              {stats.sub1_linked}/{stats.sub1_total} subdivisions linked
+            </span>
+            <span
+              :if={stats.sub2_total > 0}
+              class={[
+                "text-sm",
+                (stats.sub2_linked == stats.sub2_total && "text-forest-600") || "text-stone-500"
+              ]}
+              title="eBird subdivision2 regions imported as common locations"
+            >
+              {Number.delimit(stats.sub2_linked)}/{Number.delimit(stats.sub2_total)} sub2 imported
+            </span>
+            <span
+              :if={stats.iso_extra > 0 and stats.sub1_total > 0}
+              class="text-sm text-stone-500"
+              title="ISO subdivisions with no eBird counterpart"
+            >
+              {stats.iso_extra} ISO-only
+            </span>
+            <%!-- eBird models the country as one unit: its ISO subdivisions are
+            context, not work left over. --%>
+            <span
+              :if={stats.iso_extra > 0 and stats.sub1_total == 0}
+              class="text-sm text-stone-400"
+              title="eBird has no subdivisions for this country; ISO does"
+            >
+              {stats.iso_extra} in ISO only
+            </span>
+            <span :if={country.location} class="ml-auto flex items-center gap-1 text-sm">
+              <span class="text-stone-400">&rarr;</span>
+              <.link
+                navigate={~p"/admin/locations/#{country.location.slug}"}
+                class="text-forest-700"
+                phx-no-format
+              >{Location.long_name(:private, country.location)}</.link>
+            </span>
+          </li>
+        </ul>
 
-      <div :if={@filtered_countries == []} class="text-center py-8 text-stone-500">
-        <p :if={@countries == []} class="text-lg font-medium">No eBird locations yet</p>
-        <p :if={@countries == []} class="text-sm">
-          Run the eBird regions import to seed the dataset.
-        </p>
-        <p :if={@countries != []} class="text-lg font-medium">
-          No countries match these filters
-        </p>
+        <div :if={@filtered_countries == []} class="text-center py-8 text-stone-500">
+          <p :if={@countries == []} class="text-lg font-medium">No eBird locations yet</p>
+          <p :if={@countries == []} class="text-sm">
+            Run the eBird regions import to seed the dataset.
+          </p>
+          <p :if={@countries != []} class="text-lg font-medium">
+            No countries match these filters
+          </p>
+        </div>
       </div>
-    </div>
+    </Layouts.app>
     """
   end
 end

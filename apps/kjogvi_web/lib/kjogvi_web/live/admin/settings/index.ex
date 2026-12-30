@@ -98,88 +98,90 @@ defmodule KjogviWeb.Live.Admin.Settings.Index do
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="space-y-6">
-      <.h1>Site Settings</.h1>
+    <Layouts.app flash={@flash} current_scope={@current_scope}>
+      <div class="space-y-6">
+        <.h1>Site Settings</.h1>
 
-      <section id="default-taxonomy" class="border border-slate-300 rounded-lg p-6">
-        <.h2 class="mb-4!">Default Taxonomy</.h2>
+        <section id="default-taxonomy" class="border border-slate-300 rounded-lg p-6">
+          <.h2 class="mb-4!">Default Taxonomy</.h2>
 
-        <p class="text-sm text-slate-700 mb-2">
-          New users are stamped with this taxonomy at registration. Changing it does not
-          affect existing users — their observations stay on the taxonomy they registered with.
-        </p>
+          <p class="text-sm text-slate-700 mb-2">
+            New users are stamped with this taxonomy at registration. Changing it does not
+            affect existing users — their observations stay on the taxonomy they registered with.
+          </p>
 
-        <p id="default-taxonomy-source" class="text-sm text-slate-700 mb-4">
-          <%= cond do %>
-            <% @overridden -> %>
-              Set here, overriding the application config.
-            <% @default_taxonomy -> %>
-              Currently <strong>{@default_taxonomy}</strong>, from the application config;
-              saving a selection overrides it.
-            <% true -> %>
-              No default taxonomy is configured; new users get none until one is selected.
-          <% end %>
-        </p>
+          <p id="default-taxonomy-source" class="text-sm text-slate-700 mb-4">
+            <%= cond do %>
+              <% @overridden -> %>
+                Set here, overriding the application config.
+              <% @default_taxonomy -> %>
+                Currently <strong>{@default_taxonomy}</strong>, from the application config;
+                saving a selection overrides it.
+              <% true -> %>
+                No default taxonomy is configured; new users get none until one is selected.
+            <% end %>
+          </p>
 
-        <.form id="default-taxonomy-form" for={@form} phx-submit="save_taxonomy">
-          <CoreComponents.input
-            field={@form[:default_taxonomy]}
-            type="select"
-            label="Default taxonomy"
-            options={@book_options}
-            prompt="Select taxonomy..."
-          />
+          <.form id="default-taxonomy-form" for={@form} phx-submit="save_taxonomy">
+            <CoreComponents.input
+              field={@form[:default_taxonomy]}
+              type="select"
+              label="Default taxonomy"
+              options={@book_options}
+              prompt="Select taxonomy..."
+            />
 
-          <div class="mt-4 flex gap-2">
-            <.button>Save</.button>
-            <.button
-              :if={@overridden}
-              type="button"
-              phx-click="reset_taxonomy"
-              variant="danger"
-              id="reset-taxonomy"
-            >
-              Reset to config value
-            </.button>
-          </div>
-        </.form>
-      </section>
-
-      <section id="access-flags" class="border border-slate-300 rounded-lg p-6">
-        <.h2 class="mb-4!">Access</.h2>
-
-        <p class="text-sm text-slate-700 mb-4">
-          Kill switches for the public account flows.
-        </p>
-
-        <ul class="divide-y divide-slate-200">
-          <li :for={flag <- @flags} id={"flag-#{flag.key}"} class="py-4 first:pt-0 last:pb-0">
-            <div class="flex items-center justify-between gap-4">
-              <.h3
-                id={"flag-#{flag.key}-state"}
-                class={[
-                  "mb-0!",
-                  if(flag.enabled, do: "text-emerald-700!", else: "text-rose-700!")
-                ]}
-              >
-                {flag.feature} {if flag.enabled, do: "enabled", else: "disabled"}
-              </.h3>
-
+            <div class="mt-4 flex gap-2">
+              <.button>Save</.button>
               <.button
-                id={"toggle-#{flag.key}"}
-                phx-click="save_flag"
-                phx-value-key={flag.key}
-                phx-value-disabled={to_string(flag.enabled)}
-                variant={if flag.enabled, do: "danger", else: "primary"}
-                class="shrink-0"
+                :if={@overridden}
+                type="button"
+                phx-click="reset_taxonomy"
+                variant="danger"
+                id="reset-taxonomy"
               >
-                {if flag.enabled, do: "Disable", else: "Enable"} {String.downcase(flag.feature)}
+                Reset to config value
               </.button>
             </div>
-          </li>
-        </ul>
-      </section>
-    </div>
+          </.form>
+        </section>
+
+        <section id="access-flags" class="border border-slate-300 rounded-lg p-6">
+          <.h2 class="mb-4!">Access</.h2>
+
+          <p class="text-sm text-slate-700 mb-4">
+            Kill switches for the public account flows.
+          </p>
+
+          <ul class="divide-y divide-slate-200">
+            <li :for={flag <- @flags} id={"flag-#{flag.key}"} class="py-4 first:pt-0 last:pb-0">
+              <div class="flex items-center justify-between gap-4">
+                <.h3
+                  id={"flag-#{flag.key}-state"}
+                  class={[
+                    "mb-0!",
+                    if(flag.enabled, do: "text-emerald-700!", else: "text-rose-700!")
+                  ]}
+                >
+                  {flag.feature} {if flag.enabled, do: "enabled", else: "disabled"}
+                </.h3>
+
+                <.button
+                  id={"toggle-#{flag.key}"}
+                  phx-click="save_flag"
+                  phx-value-key={flag.key}
+                  phx-value-disabled={to_string(flag.enabled)}
+                  variant={if flag.enabled, do: "danger", else: "primary"}
+                  class="shrink-0"
+                >
+                  {if flag.enabled, do: "Disable", else: "Enable"} {String.downcase(flag.feature)}
+                </.button>
+              </div>
+            </li>
+          </ul>
+        </section>
+      </div>
+    </Layouts.app>
     """
   end
 end

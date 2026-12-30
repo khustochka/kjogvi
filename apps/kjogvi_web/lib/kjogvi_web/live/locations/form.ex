@@ -32,7 +32,6 @@ defmodule KjogviWeb.Live.Locations.Form do
 
     {:ok,
      socket
-     |> assign(:container_class, "max-w-5xl")
      |> assign(:area, area)
      |> assign(:type_options, type_options(area))
      |> assign(:parent_filter, parent_filter(area))}
@@ -223,132 +222,134 @@ defmodule KjogviWeb.Live.Locations.Form do
   @impl true
   def render(assigns) do
     ~H"""
-    <nav id="location-breadcrumbs" class="text-sm text-stone-500 mb-4">
-      <.breadcrumb_link href={index_path(@area)}>{index_label(@area)}</.breadcrumb_link>
-      <span :if={@action == :edit} class="mx-1 text-stone-400">/</span>
-      <.breadcrumb_link
-        :if={@action == :edit}
-        href={show_path(@area, @location)}
-        phx-no-format
-      >{@location.name_en}</.breadcrumb_link>
-      <span class="mx-1 text-stone-400">/</span>
-      <span class="text-stone-700">
-        {if @action == :create, do: "New Location", else: "Edit"}
-      </span>
-    </nav>
+    <Layouts.app flash={@flash} current_scope={@current_scope}>
+      <nav id="location-breadcrumbs" class="text-sm text-stone-500 mb-4">
+        <.breadcrumb_link href={index_path(@area)}>{index_label(@area)}</.breadcrumb_link>
+        <span :if={@action == :edit} class="mx-1 text-stone-400">/</span>
+        <.breadcrumb_link
+          :if={@action == :edit}
+          href={show_path(@area, @location)}
+          phx-no-format
+        >{@location.name_en}</.breadcrumb_link>
+        <span class="mx-1 text-stone-400">/</span>
+        <span class="text-stone-700">
+          {if @action == :create, do: "New Location", else: "Edit"}
+        </span>
+      </nav>
 
-    <.h1>
-      {if @action == :create, do: "New Location", else: "Edit #{@location.name_en}"}
-    </.h1>
+      <.h1>
+        {if @action == :create, do: "New Location", else: "Edit #{@location.name_en}"}
+      </.h1>
 
-    <.form for={@form} id="location-form" phx-submit="save" phx-change="validate" class="space-y-4">
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div class="space-y-4">
-          <CoreComponents.input type="text" field={@form[:slug]} label="Slug" />
-          <.autocomplete_row
-            field="parent"
-            label="Parent"
-            current_label={@parent_struct && Location.long_name(:private, @parent_struct)}
-            current_id={@form[:parent_id].value}
-            on_select_event="parent_selected"
-            scope={@current_scope}
-            filter={@parent_filter}
-          />
-          <ul
-            :if={ancestry_errors(@form) != []}
-            id="location-ancestry-errors"
-            class="text-sm text-rose-600"
+      <.form for={@form} id="location-form" phx-submit="save" phx-change="validate" class="space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="space-y-4">
+            <CoreComponents.input type="text" field={@form[:slug]} label="Slug" />
+            <.autocomplete_row
+              field="parent"
+              label="Parent"
+              current_label={@parent_struct && Location.long_name(:private, @parent_struct)}
+              current_id={@form[:parent_id].value}
+              on_select_event="parent_selected"
+              scope={@current_scope}
+              filter={@parent_filter}
+            />
+            <ul
+              :if={ancestry_errors(@form) != []}
+              id="location-ancestry-errors"
+              class="text-sm text-rose-600"
+            >
+              <li :for={msg <- ancestry_errors(@form)}>{msg}</li>
+            </ul>
+          </div>
+
+          <div>
+            <label
+              for={@form[:location_type].id}
+              class="block text-sm font-medium font-header leading-6 text-zinc-800"
+            >
+              Locus type
+            </label>
+            <select
+              id={@form[:location_type].id}
+              name={@form[:location_type].name}
+              size={length(@type_options)}
+              class="inline-block w-auto min-w-48 pr-8 rounded-md border border-gray-300 bg-white shadow-sm focus:border-zinc-400 focus:ring-0 text-base"
+            >
+              {Phoenix.HTML.Form.options_for_select(
+                @type_options,
+                @form[:location_type].value || ""
+              )}
+            </select>
+            <ul
+              :if={@form[:location_type].errors != []}
+              id="location-type-errors"
+              class="mt-1 text-sm text-rose-600"
+            >
+              <li :for={{msg, _opts} <- @form[:location_type].errors}>{msg}</li>
+            </ul>
+          </div>
+        </div>
+
+        <div :if={@parent_struct} id="location-ancestry-summary" class="text-sm text-stone-500 pt-1">
+          Ancestry: {Location.long_name(:private, @parent_struct)}
+        </div>
+
+        <div class="pt-2">
+          <CoreComponents.input type="text" field={@form[:name_en]} label="English name" />
+        </div>
+
+        <div class="flex flex-wrap items-end gap-6 pt-2">
+          <div class="flex items-center h-[38px]">
+            <CoreComponents.input type="checkbox" field={@form[:is_private]} label="Private loc" />
+          </div>
+          <div class="flex items-center h-[38px]">
+            <CoreComponents.input type="checkbox" field={@form[:disabled]} label="Disabled" />
+          </div>
+          <div :if={@area == :admin} class="flex items-center h-[38px]">
+            <CoreComponents.input type="checkbox" field={@form[:hide_flag]} label="Hide flag" />
+          </div>
+        </div>
+
+        <.map_picker lat={@form[:lat]} lon={@form[:lon]} parent={@parent_struct} />
+
+        <div class="flex flex-wrap items-end gap-4 pt-2">
+          <div class="w-40">
+            <CoreComponents.input type="number" field={@form[:lat]} label="Latitude" step="0.000001" />
+          </div>
+          <div class="w-40">
+            <CoreComponents.input
+              type="number"
+              field={@form[:lon]}
+              label="Longitude"
+              step="0.000001"
+            />
+          </div>
+          <button
+            :if={@form[:lat].value && @form[:lon].value}
+            type="button"
+            phx-click="map_cleared"
+            class="mb-1 inline-flex items-center gap-1 px-3 py-2 text-sm font-medium text-stone-700 bg-stone-100 hover:bg-stone-200 rounded"
           >
-            <li :for={msg <- ancestry_errors(@form)}>{msg}</li>
-          </ul>
+            <.icon name="hero-x-mark" class="w-4 h-4" /> Clear coordinates
+          </button>
         </div>
 
-        <div>
-          <label
-            for={@form[:location_type].id}
-            class="block text-sm font-medium font-header leading-6 text-zinc-800"
+        <div class="flex gap-4 pt-6">
+          <button
+            type="submit"
+            phx-disable-with="Saving..."
+            class="inline-flex items-center gap-2 rounded-lg bg-green-600 px-6 py-2 text-sm font-semibold text-white hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            Locus type
-          </label>
-          <select
-            id={@form[:location_type].id}
-            name={@form[:location_type].name}
-            size={length(@type_options)}
-            class="inline-block w-auto min-w-48 pr-8 rounded-md border border-gray-300 bg-white shadow-sm focus:border-zinc-400 focus:ring-0 text-base"
-          >
-            {Phoenix.HTML.Form.options_for_select(
-              @type_options,
-              @form[:location_type].value || ""
-            )}
-          </select>
-          <ul
-            :if={@form[:location_type].errors != []}
-            id="location-type-errors"
-            class="mt-1 text-sm text-rose-600"
-          >
-            <li :for={{msg, _opts} <- @form[:location_type].errors}>{msg}</li>
-          </ul>
+            Save
+          </button>
+
+          <.action_button navigate={cancel_path(@area, @action, @location)} variant="secondary">
+            Cancel
+          </.action_button>
         </div>
-      </div>
-
-      <div :if={@parent_struct} id="location-ancestry-summary" class="text-sm text-stone-500 pt-1">
-        Ancestry: {Location.long_name(:private, @parent_struct)}
-      </div>
-
-      <div class="pt-2">
-        <CoreComponents.input type="text" field={@form[:name_en]} label="English name" />
-      </div>
-
-      <div class="flex flex-wrap items-end gap-6 pt-2">
-        <div class="flex items-center h-[38px]">
-          <CoreComponents.input type="checkbox" field={@form[:is_private]} label="Private loc" />
-        </div>
-        <div class="flex items-center h-[38px]">
-          <CoreComponents.input type="checkbox" field={@form[:disabled]} label="Disabled" />
-        </div>
-        <div :if={@area == :admin} class="flex items-center h-[38px]">
-          <CoreComponents.input type="checkbox" field={@form[:hide_flag]} label="Hide flag" />
-        </div>
-      </div>
-
-      <.map_picker lat={@form[:lat]} lon={@form[:lon]} parent={@parent_struct} />
-
-      <div class="flex flex-wrap items-end gap-4 pt-2">
-        <div class="w-40">
-          <CoreComponents.input type="number" field={@form[:lat]} label="Latitude" step="0.000001" />
-        </div>
-        <div class="w-40">
-          <CoreComponents.input
-            type="number"
-            field={@form[:lon]}
-            label="Longitude"
-            step="0.000001"
-          />
-        </div>
-        <button
-          :if={@form[:lat].value && @form[:lon].value}
-          type="button"
-          phx-click="map_cleared"
-          class="mb-1 inline-flex items-center gap-1 px-3 py-2 text-sm font-medium text-stone-700 bg-stone-100 hover:bg-stone-200 rounded"
-        >
-          <.icon name="hero-x-mark" class="w-4 h-4" /> Clear coordinates
-        </button>
-      </div>
-
-      <div class="flex gap-4 pt-6">
-        <button
-          type="submit"
-          phx-disable-with="Saving..."
-          class="inline-flex items-center gap-2 rounded-lg bg-green-600 px-6 py-2 text-sm font-semibold text-white hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          Save
-        </button>
-
-        <.action_button navigate={cancel_path(@area, @action, @location)} variant="secondary">
-          Cancel
-        </.action_button>
-      </div>
-    </.form>
+      </.form>
+    </Layouts.app>
     """
   end
 

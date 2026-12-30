@@ -9,21 +9,23 @@ defmodule KjogviWeb.Live.Accounts.ForgotPassword do
 
   def render(assigns) do
     ~H"""
-    <div class="mx-auto max-w-sm">
-      <LoginRegistrationComponents.header>
-        Forgot your password?
-        <:subheader>We'll send a password reset link to your inbox</:subheader>
-      </LoginRegistrationComponents.header>
+    <Layouts.app flash={@flash} current_scope={@current_scope}>
+      <div class="mx-auto max-w-sm">
+        <LoginRegistrationComponents.header>
+          Forgot your password?
+          <:subheader>We'll send a password reset link to your inbox</:subheader>
+        </LoginRegistrationComponents.header>
 
-      {render_form(assigns)}
+        {render_form(assigns)}
 
-      <p class="text-center text-sm mt-4">
-        <span :if={not Kjogvi.Settings.registration_disabled?()}>
-          <.link href={~p"/account/register"}>Register</.link> |
-        </span>
-        <.link href={~p"/account/login"}>Log in</.link>
-      </p>
-    </div>
+        <p class="text-center text-sm mt-4">
+          <span :if={not Kjogvi.Settings.registration_disabled?()}>
+            <.link href={~p"/account/register"}>Register</.link> |
+          </span>
+          <.link href={~p"/account/login"}>Log in</.link>
+        </p>
+      </div>
+    </Layouts.app>
     """
   end
 

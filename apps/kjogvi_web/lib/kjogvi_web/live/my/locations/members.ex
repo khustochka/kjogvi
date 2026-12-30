@@ -137,118 +137,120 @@ defmodule KjogviWeb.Live.My.Locations.Members do
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="space-y-6">
-      <nav id="location-breadcrumbs" class="text-sm text-stone-500">
-        <.breadcrumb_link href={~p"/my/locations"}>Locations</.breadcrumb_link>
-        <span class="mx-1 text-stone-400">/</span>
-        <.breadcrumb_link
-          href={~p"/my/locations/#{@location.slug}"}
-          phx-no-format
-        >{@location.name_en}</.breadcrumb_link>
-        <span class="mx-1 text-stone-400">/</span>
-        <span class="text-stone-700">Members</span>
-      </nav>
+    <Layouts.app flash={@flash} current_scope={@current_scope}>
+      <div class="space-y-6">
+        <nav id="location-breadcrumbs" class="text-sm text-stone-500">
+          <.breadcrumb_link href={~p"/my/locations"}>Locations</.breadcrumb_link>
+          <span class="mx-1 text-stone-400">/</span>
+          <.breadcrumb_link
+            href={~p"/my/locations/#{@location.slug}"}
+            phx-no-format
+          >{@location.name_en}</.breadcrumb_link>
+          <span class="mx-1 text-stone-400">/</span>
+          <span class="text-stone-700">Members</span>
+        </nav>
 
-      <.h1>Members of {@location.name_en}</.h1>
+        <.h1>Members of {@location.name_en}</.h1>
 
-      <div class="max-w-xl">
-        <LocationAutocomplete.location_autocomplete
-          id="member-search"
-          label="Add member location"
-          placeholder="Search locations..."
-          on_select_event="member_selected"
-          scope={@current_scope}
-          filter={@member_filter}
-          clear_on_select
-          keep_focus_on_select
-        />
-      </div>
+        <div class="max-w-xl">
+          <LocationAutocomplete.location_autocomplete
+            id="member-search"
+            label="Add member location"
+            placeholder="Search locations..."
+            on_select_event="member_selected"
+            scope={@current_scope}
+            filter={@member_filter}
+            clear_on_select
+            keep_focus_on_select
+          />
+        </div>
 
-      <p :if={@members == []} id="no-members" class="text-sm text-stone-500">
-        No member locations yet. Search above to add some.
-      </p>
+        <p :if={@members == []} id="no-members" class="text-sm text-stone-500">
+          No member locations yet. Search above to add some.
+        </p>
 
-      <ul
-        :if={@members != []}
-        id="member-list"
-        class="border border-stone-200 rounded-lg divide-y divide-stone-100"
-      >
-        <li
-          :for={member <- @members}
-          id={"member-#{member.id}"}
-          class={[
-            "flex items-center justify-between gap-2 px-4 py-2.5",
-            cond do
-              MapSet.member?(@removed_ids, member.id) -> "bg-red-50"
-              outside_parent?(@parent, member) -> "bg-amber-50"
-              true -> nil
-            end
-          ]}
+        <ul
+          :if={@members != []}
+          id="member-list"
+          class="border border-stone-200 rounded-lg divide-y divide-stone-100"
         >
-          <span class={[
-            "text-sm",
-            if(MapSet.member?(@removed_ids, member.id),
-              do: "text-stone-500",
-              else: "text-stone-800"
-            )
-          ]}>
-            {Location.long_name(:private, member)}
-            <span
+          <li
+            :for={member <- @members}
+            id={"member-#{member.id}"}
+            class={[
+              "flex items-center justify-between gap-2 px-4 py-2.5",
+              cond do
+                MapSet.member?(@removed_ids, member.id) -> "bg-red-50"
+                outside_parent?(@parent, member) -> "bg-amber-50"
+                true -> nil
+              end
+            ]}
+          >
+            <span class={[
+              "text-sm",
+              if(MapSet.member?(@removed_ids, member.id),
+                do: "text-stone-500",
+                else: "text-stone-800"
+              )
+            ]}>
+              {Location.long_name(:private, member)}
+              <span
+                :if={MapSet.member?(@removed_ids, member.id)}
+                class="ml-2 text-xs font-semibold uppercase text-red-600"
+              >
+                Removed
+              </span>
+              <span
+                :if={outside_parent?(@parent, member) and not MapSet.member?(@removed_ids, member.id)}
+                id={"outside-member-#{member.id}"}
+                class="ml-2 text-xs font-semibold uppercase text-amber-700"
+                title={"Not under #{@parent.name_en} — remove it to be able to save"}
+              >
+                Outside parent
+              </span>
+            </span>
+            <button
+              :if={not MapSet.member?(@removed_ids, member.id)}
+              type="button"
+              id={"remove-member-#{member.id}"}
+              phx-click="remove_member"
+              phx-value-id={member.id}
+              title={"Remove #{member.name_en}"}
+              class="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-rose-700 bg-rose-50 hover:bg-rose-100 rounded"
+            >
+              Remove
+            </button>
+            <button
               :if={MapSet.member?(@removed_ids, member.id)}
-              class="ml-2 text-xs font-semibold uppercase text-red-600"
+              type="button"
+              id={"restore-member-#{member.id}"}
+              phx-click="restore_member"
+              phx-value-id={member.id}
+              title={"Restore #{member.name_en}"}
+              class="inline-flex items-center gap-1 rounded-lg bg-green-100 px-2 py-1 text-xs font-semibold text-green-700 hover:bg-green-200 border border-green-500"
             >
-              Removed
-            </span>
-            <span
-              :if={outside_parent?(@parent, member) and not MapSet.member?(@removed_ids, member.id)}
-              id={"outside-member-#{member.id}"}
-              class="ml-2 text-xs font-semibold uppercase text-amber-700"
-              title={"Not under #{@parent.name_en} — remove it to be able to save"}
-            >
-              Outside parent
-            </span>
-          </span>
-          <button
-            :if={not MapSet.member?(@removed_ids, member.id)}
-            type="button"
-            id={"remove-member-#{member.id}"}
-            phx-click="remove_member"
-            phx-value-id={member.id}
-            title={"Remove #{member.name_en}"}
-            class="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-rose-700 bg-rose-50 hover:bg-rose-100 rounded"
-          >
-            Remove
-          </button>
-          <button
-            :if={MapSet.member?(@removed_ids, member.id)}
-            type="button"
-            id={"restore-member-#{member.id}"}
-            phx-click="restore_member"
-            phx-value-id={member.id}
-            title={"Restore #{member.name_en}"}
-            class="inline-flex items-center gap-1 rounded-lg bg-green-100 px-2 py-1 text-xs font-semibold text-green-700 hover:bg-green-200 border border-green-500"
-          >
-            <.icon name="hero-arrow-uturn-left" class="w-3.5 h-3.5" /> Restore
-          </button>
-        </li>
-      </ul>
+              <.icon name="hero-arrow-uturn-left" class="w-3.5 h-3.5" /> Restore
+            </button>
+          </li>
+        </ul>
 
-      <div class="flex gap-4 pt-2">
-        <button
-          id="save-members-button"
-          type="button"
-          phx-click="save"
-          phx-disable-with="Saving..."
-          class="inline-flex items-center gap-2 rounded-lg bg-green-600 px-6 py-2 text-sm font-semibold text-white hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          Save
-        </button>
+        <div class="flex gap-4 pt-2">
+          <button
+            id="save-members-button"
+            type="button"
+            phx-click="save"
+            phx-disable-with="Saving..."
+            class="inline-flex items-center gap-2 rounded-lg bg-green-600 px-6 py-2 text-sm font-semibold text-white hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            Save
+          </button>
 
-        <.action_button navigate={~p"/my/locations/#{@location.slug}"} variant="secondary">
-          Cancel
-        </.action_button>
+          <.action_button navigate={~p"/my/locations/#{@location.slug}"} variant="secondary">
+            Cancel
+          </.action_button>
+        </div>
       </div>
-    </div>
+    </Layouts.app>
     """
   end
 end

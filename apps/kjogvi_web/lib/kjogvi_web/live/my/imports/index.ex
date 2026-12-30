@@ -24,22 +24,24 @@ defmodule KjogviWeb.Live.My.Imports.Index do
 
   def render(assigns) do
     ~H"""
-    <.h1>Import Tasks</.h1>
+    <Layouts.app flash={@flash} current_scope={@current_scope}>
+      <.h1>Import Tasks</.h1>
 
-    <ul class="space-y-8">
-      <li
-        :for={{module, header, id, _} <- @imports}
-        class="border border-slate-300 rounded-lg p-6"
-      >
-        <.h2 class="mb-4!">{header}</.h2>
-        <.live_component
-          module={module}
-          user={@current_scope.current_user}
-          scope={@current_scope}
-          id={id}
-        />
-      </li>
-    </ul>
+      <ul class="space-y-8">
+        <li
+          :for={{module, header, id, _} <- @imports}
+          class="border border-slate-300 rounded-lg p-6"
+        >
+          <.h2 class="mb-4!">{header}</.h2>
+          <.live_component
+            module={module}
+            user={@current_scope.current_user}
+            scope={@current_scope}
+            id={id}
+          />
+        </li>
+      </ul>
+    </Layouts.app>
     """
   end
 

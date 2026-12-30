@@ -52,80 +52,82 @@ defmodule KjogviWeb.Live.Admin.Users.Index do
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="space-y-6">
-      <div class="flex flex-wrap items-end justify-between gap-4">
-        <.h1 class="mb-0!">Users</.h1>
-        <div class="inline-flex items-baseline gap-2 bg-forest-600 text-white px-3 py-2 rounded-lg mb-1">
-          <span id="users-count" class="text-lg font-header font-bold tracking-tight">
-            {Number.delimit(@users_count)}
-          </span>
-          <span class="text-forest-100 text-sm font-medium">users</span>
+    <Layouts.app flash={@flash} current_scope={@current_scope}>
+      <div class="space-y-6">
+        <div class="flex flex-wrap items-end justify-between gap-4">
+          <.h1 class="mb-0!">Users</.h1>
+          <div class="inline-flex items-baseline gap-2 bg-forest-600 text-white px-3 py-2 rounded-lg mb-1">
+            <span id="users-count" class="text-lg font-header font-bold tracking-tight">
+              {Number.delimit(@users_count)}
+            </span>
+            <span class="text-forest-100 text-sm font-medium">users</span>
+          </div>
         </div>
-      </div>
 
-      <div class="w-full">
-        <SearchInput.search_input
-          id="user-search"
-          value={@search_term}
-          placeholder="Search users by nickname or name..."
-          on_search="filter_users"
-          on_clear="clear_user_filter"
+        <div class="w-full">
+          <SearchInput.search_input
+            id="user-search"
+            value={@search_term}
+            placeholder="Search users by nickname or name..."
+            on_search="filter_users"
+            on_clear="clear_user_filter"
+          />
+        </div>
+
+        <.pagination
+          id="users-pagination-top"
+          meta={@meta}
+          path={paginated_users_path(@search_term)}
+          label="Pagination (top)"
+          class="mb-2"
+          anchor="users-pagination-top"
+        />
+
+        <ul :if={@users != []} id="users" class="space-y-2">
+          <li
+            :for={user <- @users}
+            id={"user-#{user.id}"}
+            class="flex flex-wrap items-baseline gap-x-3 gap-y-1 border border-stone-200 rounded-lg px-4 py-3"
+          >
+            <span class="font-header font-bold text-forest-800">{user.nickname}</span>
+            <span
+              :if={MapSet.member?(@login_disabled_ids, user.id)}
+              role="img"
+              aria-label="Login disabled"
+              title="Login disabled"
+              class="inline-flex text-rose-500 translate-y-0.5"
+            >
+              <.icon name="hero-lock-closed" class="w-4 h-4" />
+            </span>
+            <span :if={user.display_name} class="text-stone-700">{user.display_name}</span>
+            <span class="text-sm text-stone-500">{user.email}</span>
+            <span
+              :if={Accounts.admin?(user)}
+              class="text-xs font-semibold uppercase tracking-wider text-forest-700 bg-forest-100 border border-forest-300 rounded px-1.5 py-0.5"
+            >
+              Admin
+            </span>
+            <.link
+              navigate={~p"/admin/users/#{user.id}/settings"}
+              class="ml-auto self-center inline-block rounded border border-forest-300 bg-forest-50 px-2 py-0.5 text-xs font-medium text-forest-700 no-underline hover:bg-forest-100"
+            >Settings</.link>
+          </li>
+        </ul>
+
+        <div :if={@users == []} class="text-center py-8 text-stone-500">
+          <.icon name="hero-users" class="w-12 h-12 mx-auto mb-4 text-stone-300" />
+          <p :if={@search_term == ""} class="text-lg font-medium">No users yet</p>
+          <p :if={@search_term != ""} class="text-lg font-medium">No users found</p>
+        </div>
+
+        <.pagination
+          id="users-pagination"
+          meta={@meta}
+          path={paginated_users_path(@search_term)}
+          anchor="users-pagination-top"
         />
       </div>
-
-      <.pagination
-        id="users-pagination-top"
-        meta={@meta}
-        path={paginated_users_path(@search_term)}
-        label="Pagination (top)"
-        class="mb-2"
-        anchor="users-pagination-top"
-      />
-
-      <ul :if={@users != []} id="users" class="space-y-2">
-        <li
-          :for={user <- @users}
-          id={"user-#{user.id}"}
-          class="flex flex-wrap items-baseline gap-x-3 gap-y-1 border border-stone-200 rounded-lg px-4 py-3"
-        >
-          <span class="font-header font-bold text-forest-800">{user.nickname}</span>
-          <span
-            :if={MapSet.member?(@login_disabled_ids, user.id)}
-            role="img"
-            aria-label="Login disabled"
-            title="Login disabled"
-            class="inline-flex text-rose-500 translate-y-0.5"
-          >
-            <.icon name="hero-lock-closed" class="w-4 h-4" />
-          </span>
-          <span :if={user.display_name} class="text-stone-700">{user.display_name}</span>
-          <span class="text-sm text-stone-500">{user.email}</span>
-          <span
-            :if={Accounts.admin?(user)}
-            class="text-xs font-semibold uppercase tracking-wider text-forest-700 bg-forest-100 border border-forest-300 rounded px-1.5 py-0.5"
-          >
-            Admin
-          </span>
-          <.link
-            navigate={~p"/admin/users/#{user.id}/settings"}
-            class="ml-auto self-center inline-block rounded border border-forest-300 bg-forest-50 px-2 py-0.5 text-xs font-medium text-forest-700 no-underline hover:bg-forest-100"
-          >Settings</.link>
-        </li>
-      </ul>
-
-      <div :if={@users == []} class="text-center py-8 text-stone-500">
-        <.icon name="hero-users" class="w-12 h-12 mx-auto mb-4 text-stone-300" />
-        <p :if={@search_term == ""} class="text-lg font-medium">No users yet</p>
-        <p :if={@search_term != ""} class="text-lg font-medium">No users found</p>
-      </div>
-
-      <.pagination
-        id="users-pagination"
-        meta={@meta}
-        path={paginated_users_path(@search_term)}
-        anchor="users-pagination-top"
-      />
-    </div>
+    </Layouts.app>
     """
   end
 

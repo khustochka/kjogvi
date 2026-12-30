@@ -108,117 +108,119 @@ defmodule KjogviWeb.Live.My.Locations.Index do
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="space-y-6">
-      <%!-- Header + stats --%>
-      <div class="flex flex-wrap items-end justify-between gap-4">
-        <.h1 class="mb-0!">
-          Locations
-        </.h1>
-        <div class="flex flex-wrap items-stretch gap-2 mb-1">
-          <.action_button navigate={~p"/my/locations/new"} icon="hero-plus">
-            Add Location
-          </.action_button>
-          <div class="inline-flex items-baseline gap-2 bg-forest-600 text-white px-3 py-2 rounded-lg">
-            <span id="own-locations-count" class="text-lg font-header font-bold tracking-tight">
-              {Number.delimit(@own_locations_count)}
-            </span>
-            <span class="text-forest-100 text-sm font-medium">mine</span>
+    <Layouts.app flash={@flash} current_scope={@current_scope}>
+      <div class="space-y-6">
+        <%!-- Header + stats --%>
+        <div class="flex flex-wrap items-end justify-between gap-4">
+          <.h1 class="mb-0!">
+            Locations
+          </.h1>
+          <div class="flex flex-wrap items-stretch gap-2 mb-1">
+            <.action_button navigate={~p"/my/locations/new"} icon="hero-plus">
+              Add Location
+            </.action_button>
+            <div class="inline-flex items-baseline gap-2 bg-forest-600 text-white px-3 py-2 rounded-lg">
+              <span id="own-locations-count" class="text-lg font-header font-bold tracking-tight">
+                {Number.delimit(@own_locations_count)}
+              </span>
+              <span class="text-forest-100 text-sm font-medium">mine</span>
+            </div>
+            <a
+              :if={@own_specials_count > 0}
+              href="#special-locations"
+              class="inline-flex items-baseline gap-2 bg-rose-600 hover:bg-rose-700 text-white px-3 py-2 rounded-lg no-underline"
+            >
+              <span id="own-specials-count" class="text-lg font-header font-bold tracking-tight">
+                {@own_specials_count}
+              </span>
+              <span class="text-rose-100 text-sm font-medium">special</span>
+            </a>
           </div>
-          <a
-            :if={@own_specials_count > 0}
-            href="#special-locations"
-            class="inline-flex items-baseline gap-2 bg-rose-600 hover:bg-rose-700 text-white px-3 py-2 rounded-lg no-underline"
-          >
-            <span id="own-specials-count" class="text-lg font-header font-bold tracking-tight">
-              {@own_specials_count}
-            </span>
-            <span class="text-rose-100 text-sm font-medium">special</span>
-          </a>
+        </div>
+
+        <%!-- Search --%>
+        <div class="w-full">
+          <SearchInput.search_input
+            id="location-search"
+            value={@search_term}
+            placeholder="Search locations by name, slug, or country code..."
+            on_search="filter_locations"
+            on_clear="clear_location_filter"
+          />
+          <div :if={@search_term != ""} class="mt-2 text-sm text-stone-600">
+            <%= cond do %>
+              <% String.length(@search_term) < 2 -> %>
+                Type at least 2 characters to search...
+              <% length(@search_results) == 20 -> %>
+                Showing first 20 matches — narrow your search to find a specific one
+              <% true -> %>
+                {length(@search_results)} location(s) found
+            <% end %>
+          </div>
+        </div>
+
+        <%!-- Search results --%>
+        <div :if={@search_term != "" and String.length(@search_term) >= 2}>
+          <.h2>Search Results</.h2>
+
+          <ul :if={length(@search_results) > 0} class="space-y-2">
+            <li
+              :for={location <- @search_results}
+              class="border border-stone-200 rounded-lg overflow-hidden"
+            >
+              <.location_card
+                location={location}
+                variant={:flat}
+                current_user={@current_scope.current_user}
+                delete_error={@delete_error}
+              />
+            </li>
+          </ul>
+
+          <div :if={length(@search_results) == 0} class="text-center py-8 text-stone-500">
+            <.icon name="hero-magnifying-glass" class="w-12 h-12 mx-auto mb-4 text-stone-300" />
+            <p class="text-lg font-medium">No locations found</p>
+            <p class="text-sm">Try a different search term or check your spelling.</p>
+          </div>
+        </div>
+
+        <%!-- Location tree (hidden when searching) --%>
+        <div :if={@search_term == ""}>
+          <ul :if={length(@location_tree) > 0} class="space-y-4">
+            <li
+              :for={node <- @location_tree}
+              class="border border-stone-200 rounded-lg overflow-hidden"
+            >
+              <.tree_node
+                node={node}
+                current_user={@current_scope.current_user}
+                delete_error={@delete_error}
+              />
+            </li>
+          </ul>
+
+          <div :if={length(@location_tree) == 0} class="text-center py-8 text-stone-500">
+            <.icon name="hero-map-pin" class="w-12 h-12 mx-auto mb-4 text-stone-300" />
+            <p class="text-lg font-medium">No locations found</p>
+            <p class="text-sm">Locations will appear here once you add them.</p>
+          </div>
+        </div>
+
+        <%!-- Special locations section (hidden when searching) --%>
+        <div
+          :if={@search_term == "" && @specials && length(@specials) > 0}
+          id="special-locations"
+        >
+          <.h2>Special Locations</.h2>
+
+          <ul class="space-y-2">
+            <li :for={location <- @specials} class="rounded-lg overflow-hidden">
+              <.location_card location={location} variant={:flat} />
+            </li>
+          </ul>
         </div>
       </div>
-
-      <%!-- Search --%>
-      <div class="w-full">
-        <SearchInput.search_input
-          id="location-search"
-          value={@search_term}
-          placeholder="Search locations by name, slug, or country code..."
-          on_search="filter_locations"
-          on_clear="clear_location_filter"
-        />
-        <div :if={@search_term != ""} class="mt-2 text-sm text-stone-600">
-          <%= cond do %>
-            <% String.length(@search_term) < 2 -> %>
-              Type at least 2 characters to search...
-            <% length(@search_results) == 20 -> %>
-              Showing first 20 matches — narrow your search to find a specific one
-            <% true -> %>
-              {length(@search_results)} location(s) found
-          <% end %>
-        </div>
-      </div>
-
-      <%!-- Search results --%>
-      <div :if={@search_term != "" and String.length(@search_term) >= 2}>
-        <.h2>Search Results</.h2>
-
-        <ul :if={length(@search_results) > 0} class="space-y-2">
-          <li
-            :for={location <- @search_results}
-            class="border border-stone-200 rounded-lg overflow-hidden"
-          >
-            <.location_card
-              location={location}
-              variant={:flat}
-              current_user={@current_scope.current_user}
-              delete_error={@delete_error}
-            />
-          </li>
-        </ul>
-
-        <div :if={length(@search_results) == 0} class="text-center py-8 text-stone-500">
-          <.icon name="hero-magnifying-glass" class="w-12 h-12 mx-auto mb-4 text-stone-300" />
-          <p class="text-lg font-medium">No locations found</p>
-          <p class="text-sm">Try a different search term or check your spelling.</p>
-        </div>
-      </div>
-
-      <%!-- Location tree (hidden when searching) --%>
-      <div :if={@search_term == ""}>
-        <ul :if={length(@location_tree) > 0} class="space-y-4">
-          <li
-            :for={node <- @location_tree}
-            class="border border-stone-200 rounded-lg overflow-hidden"
-          >
-            <.tree_node
-              node={node}
-              current_user={@current_scope.current_user}
-              delete_error={@delete_error}
-            />
-          </li>
-        </ul>
-
-        <div :if={length(@location_tree) == 0} class="text-center py-8 text-stone-500">
-          <.icon name="hero-map-pin" class="w-12 h-12 mx-auto mb-4 text-stone-300" />
-          <p class="text-lg font-medium">No locations found</p>
-          <p class="text-sm">Locations will appear here once you add them.</p>
-        </div>
-      </div>
-
-      <%!-- Special locations section (hidden when searching) --%>
-      <div
-        :if={@search_term == "" && @specials && length(@specials) > 0}
-        id="special-locations"
-      >
-        <.h2>Special Locations</.h2>
-
-        <ul class="space-y-2">
-          <li :for={location <- @specials} class="rounded-lg overflow-hidden">
-            <.location_card location={location} variant={:flat} />
-          </li>
-        </ul>
-      </div>
-    </div>
+    </Layouts.app>
     """
   end
 end

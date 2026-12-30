@@ -18,7 +18,6 @@ defmodule KjogviWeb.Router do
     plug :fetch_session
     plug :fetch_live_flash
     plug :put_root_layout, html: {KjogviWeb.Layouts, :root}
-    plug :put_layout, html: {KjogviWeb.Layouts, :public}
     plug :protect_from_forgery
     plug :put_secure_browser_headers
     plug KjogviWeb.ContentSecurityPolicy
@@ -126,7 +125,6 @@ defmodule KjogviWeb.Router do
     pipe_through [:browser, :require_authenticated_user, :put_area_private]
 
     live_session :require_authenticated_user,
-      layout: {KjogviWeb.Layouts, :private},
       on_mount: [
         {KjogviWeb.UserAuth, :ensure_authenticated},
         {KjogviWeb.UserAuth, :mount_area_private}
@@ -182,7 +180,6 @@ defmodule KjogviWeb.Router do
     pipe_through [:browser, :require_admin, :put_area_admin]
 
     live_session :admin_paths,
-      layout: {KjogviWeb.Layouts, :private},
       on_mount: [
         {KjogviWeb.UserAuth, :ensure_admin},
         {KjogviWeb.UserAuth, :mount_area_admin}
@@ -213,7 +210,7 @@ defmodule KjogviWeb.Router do
 
     ornitho_web "/taxonomy",
       root_layout: {KjogviWeb.Layouts, :root},
-      app_layout: {KjogviWeb.Layouts, :private},
+      app_layout: {KjogviWeb.Layouts, :taxonomy},
       on_mount: [
         {KjogviWeb.UserAuth, :ensure_admin},
         {KjogviWeb.UserAuth, :mount_area_admin}

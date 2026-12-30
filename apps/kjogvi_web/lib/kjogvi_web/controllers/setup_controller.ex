@@ -8,7 +8,6 @@ defmodule KjogviWeb.SetupController do
 
   @rand_size 32
 
-  plug :put_layout, false when action in [:enter, :form]
   plug :put_setup_code when action == :enter
   plug :verify_setup_code when action in [:form, :create]
 

@@ -29,11 +29,7 @@ defmodule KjogviWeb.Plug do
   """
   def require_no_admin(conn, _opts) do
     if Kjogvi.Accounts.admin_exists?() do
-      conn
-      |> put_status(:not_found)
-      |> put_view(KjogviWeb.ErrorHTML)
-      |> render(:"404")
-      |> halt()
+      render_not_found(conn)
     else
       conn
     end
@@ -84,26 +80,16 @@ defmodule KjogviWeb.Plug do
   own data, including private records. Mirrors `mount_area_private/4`.
   """
   def put_area_private(%{assigns: %{current_scope: scope}} = conn, _opts) do
-    conn
-    |> assign(:current_scope, %{scope | area: :private, subject_user: scope.current_user})
-    |> apply_layout()
+    assign(conn, :current_scope, %{scope | area: :private, subject_user: scope.current_user})
   end
 
   @doc """
   Refines the scope into the `:admin` area. Like `:private` it shows the
-  admin's own data under the private chrome, but the distinct area value lets
+  admin's own data, but the distinct area value lets
   admin-only code branch on it. Mirrors `mount_area_admin/4`.
   """
   def put_area_admin(%{assigns: %{current_scope: scope}} = conn, _opts) do
-    conn
-    |> assign(:current_scope, %{scope | area: :admin, subject_user: scope.current_user})
-    |> apply_layout()
-  end
-
-  # Sets the app layout from the (already-established) area. Layout is derived
-  # from the scope, never chosen by the controller itself.
-  defp apply_layout(%{assigns: %{current_scope: scope}} = conn) do
-    put_layout(conn, html: {KjogviWeb.Layouts, KjogviWeb.Layouts.for_scope(scope)})
+    assign(conn, :current_scope, %{scope | area: :admin, subject_user: scope.current_user})
   end
 
   @doc """
@@ -155,16 +141,19 @@ defmodule KjogviWeb.Plug do
       ) do
     case Kjogvi.Accounts.get_user_by_nickname(username) do
       nil ->
-        conn
-        |> put_status(:not_found)
-        |> put_view(KjogviWeb.ErrorHTML)
-        |> render(:"404")
-        |> halt()
+        render_not_found(conn)
 
       subject_user ->
-        conn
-        |> assign(:current_scope, %{scope | area: :user, subject_user: subject_user})
-        |> apply_layout()
+        assign(conn, :current_scope, %{scope | area: :user, subject_user: subject_user})
     end
+  end
+
+  defp render_not_found(conn) do
+    conn
+    |> put_status(:not_found)
+    |> put_view(KjogviWeb.ErrorHTML)
+    |> assign(:page_title, "Not Found")
+    |> render(:not_found)
+    |> halt()
   end
 end

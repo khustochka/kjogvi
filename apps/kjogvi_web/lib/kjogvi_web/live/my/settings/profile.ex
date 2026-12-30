@@ -16,141 +16,143 @@ defmodule KjogviWeb.Live.My.Settings.Profile do
 
   def render(assigns) do
     ~H"""
-    <.h1>Account Settings</.h1>
+    <Layouts.app flash={@flash} current_scope={@current_scope}>
+      <.h1>Account Settings</.h1>
 
-    <.account_settings active={:profile}>
-      <.h2>Profile</.h2>
+      <.account_settings active={:profile}>
+        <.h2>Profile</.h2>
 
-      <section class="mt-8">
-        <h3 class="block text-sm font-semibold leading-6 text-zinc-800">Avatar</h3>
+        <section class="mt-8">
+          <h3 class="block text-sm font-semibold leading-6 text-zinc-800">Avatar</h3>
 
-        <div class="mt-2 flex flex-col gap-4 sm:flex-row sm:items-start">
-          <div class="flex h-32 w-32 shrink-0 items-center justify-center border border-zinc-200 bg-zinc-50">
-            <img
-              :if={@avatar_url}
-              id="avatar-preview"
-              src={@avatar_url}
-              alt="Your avatar"
-              class="max-h-full max-w-full"
-            />
-            <span :if={!@avatar_url} id="avatar-placeholder" class="text-sm text-zinc-400">
-              No avatar
-            </span>
-          </div>
-
-          <div class="space-y-2">
-            <.form for={%{}} id="avatar_form" phx-change="validate_avatar">
-              <div
-                phx-drop-target={@uploads.avatar.ref}
-                class={[
-                  "rounded-lg border-2 border-dashed border-stone-300 bg-stone-50 px-4 py-3",
-                  "text-sm text-stone-500 hover:border-forest-400",
-                  "[&.phx-drop-target-active]:border-forest-500 [&.phx-drop-target-active]:bg-forest-100"
-                ]}
-              >
-                <.live_file_input upload={@uploads.avatar} class="sr-only" />
-                <label
-                  for={@uploads.avatar.ref}
-                  class="cursor-pointer font-semibold text-forest-600 hover:underline"
-                >Choose a file</label> or drag and drop here
-              </div>
-            </.form>
-
-            <p class="text-sm text-zinc-500">
-              JPEG, PNG or WebP, up to 20 MB. Displayed at up to 512×512 pixels.
-            </p>
-
-            <div :for={entry <- @uploads.avatar.entries}>
-              <p :if={not entry.done? and entry.progress > 0} class="text-sm text-zinc-500">
-                Uploading… {entry.progress}%
-              </p>
-              <p :for={err <- upload_errors(@uploads.avatar, entry)} class="text-sm text-rose-600">
-                {avatar_upload_error(err)}
-              </p>
+          <div class="mt-2 flex flex-col gap-4 sm:flex-row sm:items-start">
+            <div class="flex h-32 w-32 shrink-0 items-center justify-center border border-zinc-200 bg-zinc-50">
+              <img
+                :if={@avatar_url}
+                id="avatar-preview"
+                src={@avatar_url}
+                alt="Your avatar"
+                class="max-h-full max-w-full"
+              />
+              <span :if={!@avatar_url} id="avatar-placeholder" class="text-sm text-zinc-400">
+                No avatar
+              </span>
             </div>
 
-            <p :for={err <- upload_errors(@uploads.avatar)} class="text-sm text-rose-600">
-              {avatar_upload_error(err)}
-            </p>
+            <div class="space-y-2">
+              <.form for={%{}} id="avatar_form" phx-change="validate_avatar">
+                <div
+                  phx-drop-target={@uploads.avatar.ref}
+                  class={[
+                    "rounded-lg border-2 border-dashed border-stone-300 bg-stone-50 px-4 py-3",
+                    "text-sm text-stone-500 hover:border-forest-400",
+                    "[&.phx-drop-target-active]:border-forest-500 [&.phx-drop-target-active]:bg-forest-100"
+                  ]}
+                >
+                  <.live_file_input upload={@uploads.avatar} class="sr-only" />
+                  <label
+                    for={@uploads.avatar.ref}
+                    class="cursor-pointer font-semibold text-forest-600 hover:underline"
+                  >Choose a file</label> or drag and drop here
+                </div>
+              </.form>
 
-            <.button
-              :if={@avatar_url}
-              id="remove-avatar"
-              variant="danger"
-              phx-click="remove_avatar"
-              data-confirm="Remove your avatar?"
-            >
-              Remove avatar
-            </.button>
+              <p class="text-sm text-zinc-500">
+                JPEG, PNG or WebP, up to 20 MB. Displayed at up to 512×512 pixels.
+              </p>
+
+              <div :for={entry <- @uploads.avatar.entries}>
+                <p :if={not entry.done? and entry.progress > 0} class="text-sm text-zinc-500">
+                  Uploading… {entry.progress}%
+                </p>
+                <p :for={err <- upload_errors(@uploads.avatar, entry)} class="text-sm text-rose-600">
+                  {avatar_upload_error(err)}
+                </p>
+              </div>
+
+              <p :for={err <- upload_errors(@uploads.avatar)} class="text-sm text-rose-600">
+                {avatar_upload_error(err)}
+              </p>
+
+              <.button
+                :if={@avatar_url}
+                id="remove-avatar"
+                variant="danger"
+                phx-click="remove_avatar"
+                data-confirm="Remove your avatar?"
+              >
+                Remove avatar
+              </.button>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <.form
-        for={@settings_form}
-        id="settings_form"
-        phx-change="validate_settings"
-        phx-submit="update_settings"
-      >
-        <div class="mt-8 space-y-8 bg-white">
-          <CoreComponents.input
-            field={@settings_form[:nickname]}
-            type="text"
-            label="Nickname"
-            required
-          >
-            <:hint>3–20 characters: lowercase letters, digits, hyphens and underscores.</:hint>
-          </CoreComponents.input>
-
-          <CoreComponents.input
-            field={@settings_form[:display_name]}
-            type="text"
-            label="Display name"
-          >
-            <:hint>Up to 50 characters: letters, spaces and common punctuation.</:hint>
-          </CoreComponents.input>
-
-          <.inputs_for :let={profile_form} field={@settings_form[:profile]}>
+        <.form
+          for={@settings_form}
+          id="settings_form"
+          phx-change="validate_settings"
+          phx-submit="update_settings"
+        >
+          <div class="mt-8 space-y-8 bg-white">
             <CoreComponents.input
-              field={profile_form[:about]}
-              type="textarea"
-              label="About"
-              rows="4"
+              field={@settings_form[:nickname]}
+              type="text"
+              label="Nickname"
+              required
             >
-              <:hint>A short description of yourself. Up to 2000 characters.</:hint>
+              <:hint>3–20 characters: lowercase letters, digits, hyphens and underscores.</:hint>
             </CoreComponents.input>
 
             <CoreComponents.input
-              field={profile_form[:country]}
-              type="select"
-              label="Country"
-              options={@country_options}
-              prompt="Select country..."
-            />
-
-            <CoreComponents.input
-              field={profile_form[:ebird_profile_url]}
-              type="url"
-              label="eBird profile URL"
+              field={@settings_form[:display_name]}
+              type="text"
+              label="Display name"
             >
-              <:hint>Link to your public eBird profile.</:hint>
+              <:hint>Up to 50 characters: letters, spaces and common punctuation.</:hint>
             </CoreComponents.input>
 
-            <CoreComponents.input
-              field={profile_form[:website_url]}
-              type="url"
-              label="Website URL"
-            />
-          </.inputs_for>
+            <.inputs_for :let={profile_form} field={@settings_form[:profile]}>
+              <CoreComponents.input
+                field={profile_form[:about]}
+                type="textarea"
+                label="About"
+                rows="4"
+              >
+                <:hint>A short description of yourself. Up to 2000 characters.</:hint>
+              </CoreComponents.input>
 
-          <div class="mt-2 flex items-center justify-between gap-6">
-            <.button phx-disable-with="Saving...">
-              Update
-            </.button>
+              <CoreComponents.input
+                field={profile_form[:country]}
+                type="select"
+                label="Country"
+                options={@country_options}
+                prompt="Select country..."
+              />
+
+              <CoreComponents.input
+                field={profile_form[:ebird_profile_url]}
+                type="url"
+                label="eBird profile URL"
+              >
+                <:hint>Link to your public eBird profile.</:hint>
+              </CoreComponents.input>
+
+              <CoreComponents.input
+                field={profile_form[:website_url]}
+                type="url"
+                label="Website URL"
+              />
+            </.inputs_for>
+
+            <div class="mt-2 flex items-center justify-between gap-6">
+              <.button phx-disable-with="Saving...">
+                Update
+              </.button>
+            </div>
           </div>
-        </div>
-      </.form>
-    </.account_settings>
+        </.form>
+      </.account_settings>
+    </Layouts.app>
     """
   end
 

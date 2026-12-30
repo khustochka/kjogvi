@@ -84,92 +84,94 @@ defmodule KjogviWeb.Live.Admin.Users.Settings do
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="space-y-6">
-      <.link navigate={~p"/admin/users"} class="text-sm text-forest-600 hover:underline">
-        ← Back to users
-      </.link>
+    <Layouts.app flash={@flash} current_scope={@current_scope}>
+      <div class="space-y-6">
+        <.link navigate={~p"/admin/users"} class="text-sm text-forest-600 hover:underline">
+          ← Back to users
+        </.link>
 
-      <.header_with_subheader>
-        User Settings
-        <:subheader>{@user.nickname}</:subheader>
-      </.header_with_subheader>
+        <.header_with_subheader>
+          User Settings
+          <:subheader>{@user.nickname}</:subheader>
+        </.header_with_subheader>
 
-      <section id="default-taxonomy" class="border border-slate-300 rounded-lg p-6">
-        <.h2 class="mb-4!">Default Taxonomy</.h2>
+        <section id="default-taxonomy" class="border border-slate-300 rounded-lg p-6">
+          <.h2 class="mb-4!">Default Taxonomy</.h2>
 
-        <.default_taxonomy
-          id="taxonomy-value"
-          signature={@user.default_book_signature}
-          book={@default_book}
-          class="text-lg font-medium text-slate-900 mb-2"
-        />
-      </section>
+          <.default_taxonomy
+            id="taxonomy-value"
+            signature={@user.default_book_signature}
+            book={@default_book}
+            class="text-lg font-medium text-slate-900 mb-2"
+          />
+        </section>
 
-      <section id="access-flags" class="border border-slate-300 rounded-lg p-6">
-        <.h2 class="mb-4!">Access</.h2>
+        <section id="access-flags" class="border border-slate-300 rounded-lg p-6">
+          <.h2 class="mb-4!">Access</.h2>
 
-        <p class="text-sm text-slate-700 mb-4">
-          Bar this user from signing in. Disabling ends their active sessions immediately.
-        </p>
+          <p class="text-sm text-slate-700 mb-4">
+            Bar this user from signing in. Disabling ends their active sessions immediately.
+          </p>
 
-        <div class="flex items-center justify-between gap-4">
-          <.h3
-            id="login-state"
-            class={[
-              "mb-0!",
-              if(@login_enabled, do: "text-emerald-700!", else: "text-rose-700!")
-            ]}
+          <div class="flex items-center justify-between gap-4">
+            <.h3
+              id="login-state"
+              class={[
+                "mb-0!",
+                if(@login_enabled, do: "text-emerald-700!", else: "text-rose-700!")
+              ]}
+            >
+              Login {if @login_enabled, do: "enabled", else: "disabled"}
+            </.h3>
+
+            <.button
+              id="toggle-login"
+              phx-click="toggle_login"
+              variant={if @login_enabled, do: "danger", else: "primary"}
+              class="shrink-0"
+            >
+              {if @login_enabled, do: "Disable login", else: "Enable login"}
+            </.button>
+          </div>
+        </section>
+
+        <section id="birdnik" class="border border-slate-300 rounded-lg p-6">
+          <.h2 class="mb-4!">Birdnik</.h2>
+
+          <p class="text-sm text-slate-700 mb-4">
+            Let this user link a Birdnik account and import external checklists through it.
+          </p>
+          <p
+            :if={not @birdnik_configured}
+            id="birdnik-not-configured"
+            class="text-sm text-rose-700 mb-4"
           >
-            Login {if @login_enabled, do: "enabled", else: "disabled"}
-          </.h3>
+            Birdnik is not configured for this site, so no user gets it.
+          </p>
 
-          <.button
-            id="toggle-login"
-            phx-click="toggle_login"
-            variant={if @login_enabled, do: "danger", else: "primary"}
-            class="shrink-0"
-          >
-            {if @login_enabled, do: "Disable login", else: "Enable login"}
-          </.button>
-        </div>
-      </section>
+          <div class="flex items-center justify-between gap-4">
+            <.h3
+              id="birdnik-state"
+              class={[
+                "mb-0!",
+                if(@birdnik_enabled, do: "text-emerald-700!", else: "text-slate-600!")
+              ]}
+            >
+              Birdnik {if @birdnik_enabled, do: "enabled", else: "disabled"}
+            </.h3>
 
-      <section id="birdnik" class="border border-slate-300 rounded-lg p-6">
-        <.h2 class="mb-4!">Birdnik</.h2>
-
-        <p class="text-sm text-slate-700 mb-4">
-          Let this user link a Birdnik account and import external checklists through it.
-        </p>
-        <p
-          :if={not @birdnik_configured}
-          id="birdnik-not-configured"
-          class="text-sm text-rose-700 mb-4"
-        >
-          Birdnik is not configured for this site, so no user gets it.
-        </p>
-
-        <div class="flex items-center justify-between gap-4">
-          <.h3
-            id="birdnik-state"
-            class={[
-              "mb-0!",
-              if(@birdnik_enabled, do: "text-emerald-700!", else: "text-slate-600!")
-            ]}
-          >
-            Birdnik {if @birdnik_enabled, do: "enabled", else: "disabled"}
-          </.h3>
-
-          <.button
-            id="toggle-birdnik"
-            phx-click="toggle_birdnik"
-            variant={if @birdnik_enabled, do: "danger", else: "primary"}
-            class="shrink-0"
-          >
-            {if @birdnik_enabled, do: "Disable Birdnik", else: "Enable Birdnik"}
-          </.button>
-        </div>
-      </section>
-    </div>
+            <.button
+              id="toggle-birdnik"
+              phx-click="toggle_birdnik"
+              variant={if @birdnik_enabled, do: "danger", else: "primary"}
+              class="shrink-0"
+            >
+              {if @birdnik_enabled, do: "Disable Birdnik", else: "Enable Birdnik"}
+            </.button>
+          </div>
+        </section>
+      </div>
+    </Layouts.app>
     """
   end
 end

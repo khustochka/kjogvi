@@ -10,18 +10,20 @@ defmodule KjogviWeb.Live.Accounts.Registration do
 
   def render(assigns) do
     ~H"""
-    <div class="mx-auto max-w-sm">
-      <LoginRegistrationComponents.header header_class="sm:mb-3 mb-2 sm:text-4xl text-2xl">
-        Sign up for an account
-        <:subheader>
-          Already registered?
-          <.link navigate={~p"/account/login"} class="text-forest-500 hover:underline">Log in</.link>
-          now!
-        </:subheader>
-      </LoginRegistrationComponents.header>
+    <Layouts.app flash={@flash} current_scope={@current_scope}>
+      <div class="mx-auto max-w-sm">
+        <LoginRegistrationComponents.header header_class="sm:mb-3 mb-2 sm:text-4xl text-2xl">
+          Sign up for an account
+          <:subheader>
+            Already registered?
+            <.link navigate={~p"/account/login"} class="text-forest-500 hover:underline">Log in</.link>
+            now!
+          </:subheader>
+        </LoginRegistrationComponents.header>
 
-      {render_form(assigns)}
-    </div>
+        {render_form(assigns)}
+      </div>
+    </Layouts.app>
     """
   end
 

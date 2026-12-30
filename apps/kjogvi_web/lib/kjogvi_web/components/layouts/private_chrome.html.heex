@@ -38,10 +38,10 @@
   <main class="bg-private-bg flex flex-1 flex-col px-2 sm:px-3">
     <div class={[
       "mx-auto w-full grow bg-white shadow-sm px-4 sm:px-6 lg:px-8 pt-4 pb-8",
-      assigns[:container_class] || "max-w-5xl"
+      @container_class
     ]}>
       <.main_flash flash={@flash} />
-      {@inner_content}
+      {render_slot(@inner_block)}
       <.connection_status_flash />
     </div>
   </main>

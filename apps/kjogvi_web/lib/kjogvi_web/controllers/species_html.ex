@@ -10,9 +10,11 @@ defmodule KjogviWeb.SpeciesHTML do
 
   def show(assigns) do
     ~H"""
-    <.h1>
-      {@species.name_sci}
-    </.h1>
+    <Layouts.app flash={@flash} current_scope={@current_scope}>
+      <.h1>
+        {@species.name_sci}
+      </.h1>
+    </Layouts.app>
     """
   end
 end

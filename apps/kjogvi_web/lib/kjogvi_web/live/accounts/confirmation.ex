@@ -9,18 +9,20 @@ defmodule KjogviWeb.Live.Accounts.Confirmation do
 
   def render(%{live_action: :edit} = assigns) do
     ~H"""
-    <div class="mx-auto max-w-sm">
-      <LoginRegistrationComponents.header>Confirm Account</LoginRegistrationComponents.header>
+    <Layouts.app flash={@flash} current_scope={@current_scope}>
+      <div class="mx-auto max-w-sm">
+        <LoginRegistrationComponents.header>Confirm Account</LoginRegistrationComponents.header>
 
-      {render_form(assigns)}
+        {render_form(assigns)}
 
-      <p class="text-center mt-4">
-        <span :if={not Kjogvi.Settings.registration_disabled?()}>
-          <.link href={~p"/account/register"}>Register</.link> |
-        </span>
-        <.link href={~p"/account/login"}>Log in</.link>
-      </p>
-    </div>
+        <p class="text-center mt-4">
+          <span :if={not Kjogvi.Settings.registration_disabled?()}>
+            <.link href={~p"/account/register"}>Register</.link> |
+          </span>
+          <.link href={~p"/account/login"}>Log in</.link>
+        </p>
+      </div>
+    </Layouts.app>
     """
   end
 

@@ -52,8 +52,7 @@ defmodule KjogviWeb do
   def controller do
     quote do
       use Phoenix.Controller,
-        formats: [:html, :json],
-        layouts: [html: KjogviWeb.Layouts]
+        formats: [:html, :json]
 
       import Plug.Conn
       use Gettext, backend: KjogviWeb.Gettext
@@ -65,8 +64,7 @@ defmodule KjogviWeb do
 
   def live_view do
     quote do
-      use Phoenix.LiveView,
-        layout: {KjogviWeb.Layouts, :public}
+      use Phoenix.LiveView
 
       unquote(html_helpers())
     end
@@ -122,6 +120,7 @@ defmodule KjogviWeb do
       # Shortcut for generating JS commands
       alias Phoenix.LiveView.JS
       alias KjogviWeb.CoreComponents
+      alias KjogviWeb.Layouts
 
       # Routes generation with the ~p sigil
       unquote(verified_routes())

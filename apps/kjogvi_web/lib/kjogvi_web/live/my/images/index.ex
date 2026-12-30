@@ -37,60 +37,62 @@ defmodule KjogviWeb.Live.My.Images.Index do
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="space-y-6">
-      <div class="flex flex-wrap items-end justify-between gap-4">
-        <.h1 class="mb-0!">Images</.h1>
-        <.action_button navigate={~p"/my/images/new"} icon="hero-plus">
-          Add Image
-        </.action_button>
+    <Layouts.app flash={@flash} current_scope={@current_scope}>
+      <div class="space-y-6">
+        <div class="flex flex-wrap items-end justify-between gap-4">
+          <.h1 class="mb-0!">Images</.h1>
+          <.action_button navigate={~p"/my/images/new"} icon="hero-plus">
+            Add Image
+          </.action_button>
+        </div>
+
+        <div :if={@image_count == 0} id="images-empty" class="text-center py-16 text-stone-500">
+          <.icon name="hero-photo" class="w-16 h-16 mx-auto text-stone-300 mb-4" />
+          <p class="text-lg font-medium">No images yet</p>
+          <p class="mt-1 text-sm">
+            <.link navigate={~p"/my/images/new"} class="text-forest-600 hover:underline">
+              Upload your first image
+            </.link>
+          </p>
+        </div>
+
+        <.pagination
+          id="images-pagination-top"
+          meta={@meta}
+          path={&images_path/1}
+          label="Pagination (top)"
+          class="mb-2"
+          anchor="images-pagination-top"
+        />
+
+        <ul
+          id={"images-grid-p#{@meta.current_page}"}
+          class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
+          aria-label="Image gallery"
+        >
+          <li :for={image <- @images} id={"images-#{image.id}"} class="group">
+            <.link navigate={~p"/my/images/#{image.id}"} class="block no-underline">
+              <div class="aspect-3/2 rounded-lg overflow-hidden bg-stone-100 flex items-center justify-center">
+                <img
+                  id={"image-thumb-#{image.id}"}
+                  src={Images.url(image, :thumbnail)}
+                  alt={image.title || image.slug}
+                  class="max-w-full max-h-full object-contain"
+                />
+              </div>
+              <p class="mt-1 text-xs text-stone-600 truncate">{image.title || image.slug}</p>
+            </.link>
+          </li>
+        </ul>
+
+        <.pagination
+          id="images-pagination"
+          meta={@meta}
+          path={&images_path/1}
+          anchor="images-pagination-top"
+        />
       </div>
-
-      <div :if={@image_count == 0} id="images-empty" class="text-center py-16 text-stone-500">
-        <.icon name="hero-photo" class="w-16 h-16 mx-auto text-stone-300 mb-4" />
-        <p class="text-lg font-medium">No images yet</p>
-        <p class="mt-1 text-sm">
-          <.link navigate={~p"/my/images/new"} class="text-forest-600 hover:underline">
-            Upload your first image
-          </.link>
-        </p>
-      </div>
-
-      <.pagination
-        id="images-pagination-top"
-        meta={@meta}
-        path={&images_path/1}
-        label="Pagination (top)"
-        class="mb-2"
-        anchor="images-pagination-top"
-      />
-
-      <ul
-        id={"images-grid-p#{@meta.current_page}"}
-        class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
-        aria-label="Image gallery"
-      >
-        <li :for={image <- @images} id={"images-#{image.id}"} class="group">
-          <.link navigate={~p"/my/images/#{image.id}"} class="block no-underline">
-            <div class="aspect-3/2 rounded-lg overflow-hidden bg-stone-100 flex items-center justify-center">
-              <img
-                id={"image-thumb-#{image.id}"}
-                src={Images.url(image, :thumbnail)}
-                alt={image.title || image.slug}
-                class="max-w-full max-h-full object-contain"
-              />
-            </div>
-            <p class="mt-1 text-xs text-stone-600 truncate">{image.title || image.slug}</p>
-          </.link>
-        </li>
-      </ul>
-
-      <.pagination
-        id="images-pagination"
-        meta={@meta}
-        path={&images_path/1}
-        anchor="images-pagination-top"
-      />
-    </div>
+    </Layouts.app>
     """
   end
 

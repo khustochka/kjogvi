@@ -154,6 +154,13 @@ defmodule Kjogvi.Factory do
     end
   end
 
+  def species_page_factory do
+    %Kjogvi.Pages.Species{
+      name_sci: sequence(:species_page_name_sci, &"Parus species#{&1}"),
+      sort_order: sequence(:species_page_sort_order, & &1)
+    }
+  end
+
   def checklist_factory do
     %Kjogvi.Birding.Checklist{
       user: Kjogvi.AccountsFixtures.user_fixture(),
