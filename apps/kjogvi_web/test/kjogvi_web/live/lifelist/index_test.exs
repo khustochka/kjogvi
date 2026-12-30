@@ -51,6 +51,24 @@ defmodule KjogviWeb.Live.Lifelist.IndexTest do
            )
   end
 
+  test "offers only the years with observations in the filtered month", %{conn: conn, user: user} do
+    {taxon, _} = Factory.create_species_taxon_with_page()
+
+    for date <- [~D[2021-05-10], ~D[2022-06-10], ~D[2023-05-10]] do
+      insert(:observation,
+        taxon_key: Ornitho.Schema.Taxon.key(taxon),
+        checklist: insert(:checklist, user: user, observ_date: date)
+      )
+    end
+
+    {:ok, lv, _html} = live(conn, ~p"/users/#{user.nickname}/lifelist?month=5")
+
+    assert has_element?(lv, "#lifelist-year-selector a", "2021")
+    assert has_element?(lv, "#lifelist-year-selector a", "2023")
+    assert has_element?(lv, "#lifelist-year-selector span", "2022")
+    refute has_element?(lv, "#lifelist-year-selector a", "2022")
+  end
+
   describe "excluding heard only" do
     test "counts heard-only species separately", %{conn: conn, user: user} do
       {seen, _} = Factory.create_species_taxon_with_page()

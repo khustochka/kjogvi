@@ -86,21 +86,7 @@ defmodule KjogviWeb.Live.Lifelist.Index do
   defp handle_lifelist_params(%{assigns: assigns} = socket, params) do
     scope = assigns.current_scope
 
-    # Book lifelists cover every observation, so the book doesn't change the years
-    # or locations.
-    socket =
-      socket
-      |> assign_new(:all_years, fn ->
-        Lifelist.years(scope, book: assigns.book) |> Enum.reverse()
-      end)
-      # Which locations to show as pills: countries/subdivisions with observations
-      # across the whole lifelist (ignoring the current filter).
-      |> assign_new(:present_locations, fn ->
-        Kjogvi.Geo.get_locations_by_ids(Lifelist.location_ids(scope, book: assigns.book))
-      end)
-      |> assign_new(:preferences, fn -> Params.preferences(scope) end)
-
-    assigns = socket.assigns
+    socket = assign_new(socket, :preferences, fn -> Params.preferences(scope) end)
 
     filter =
       Params.to_filter(scope, params)
@@ -109,24 +95,18 @@ defmodule KjogviWeb.Live.Lifelist.Index do
         {:error, _} -> raise KjogviWeb.NotFoundError
       end
 
-    lifelist = Lifelist.generate(scope, filter)
+    data = load_data(scope, filter, assigns[:all_years], assigns[:present_locations])
 
-    years =
-      filtered_years(scope, %{filter | year: nil}, assigns.all_years)
-      |> then(&Util.Enum.zip_inclusion(assigns.all_years, &1))
+    years = Util.Enum.zip_inclusion(data.all_years, data.years)
+    months = Util.Enum.zip_inclusion(@all_months, data.months)
+    lifelist = data.lifelist
 
-    months =
-      Lifelist.months(scope, Map.put(filter, :month, nil))
-      |> then(&Util.Enum.zip_inclusion(@all_months, &1))
-
-    # Which of those pills are active: locations with observations within the
+    # Which of the location pills are active: locations with observations within the
     # current filtered subset.
-    active_location_ids =
-      filtered_location_ids(scope, %{filter | location: nil}, assigns.present_locations)
-      |> MapSet.new()
+    active_location_ids = MapSet.new(data.location_ids)
 
     location_context =
-      Kjogvi.Geo.get_lifelist_location_context(assigns.present_locations, filter.location)
+      Kjogvi.Geo.get_lifelist_location_context(data.present_locations, filter.location)
 
     location_siblings =
       location_context.siblings
@@ -156,6 +136,8 @@ defmodule KjogviWeb.Live.Lifelist.Index do
       :noreply,
       socket
       |> assign(
+        all_years: data.all_years,
+        present_locations: data.present_locations,
         lifelist: lifelist,
         lifer_groups: lifer_groups,
         heard_only_groups: heard_only_groups,
@@ -173,18 +155,47 @@ defmodule KjogviWeb.Live.Lifelist.Index do
     }
   end
 
-  # When nothing narrows the list, the whole list's years and locations are reused
-  # rather than queried again.
-  defp filtered_years(scope, filter, all_years) do
-    if Lifelist.Filter.all_observations?(filter),
-      do: all_years,
-      else: Lifelist.years(scope, filter) |> Enum.reverse()
+  # Each of these scans the observations, so they run in parallel.
+  #
+  # `all_years` and `present_locations` are of the whole list, ignoring the filter:
+  # what to show as pills. They are only queried when not loaded yet (`nil`); the
+  # book doesn't change them, as book lifelists cover every observation.
+  defp load_data(scope, filter, all_years, present_locations) do
+    years_filter = %{filter | year: nil}
+    location_filter = %{filter | location: nil}
+
+    [lifelist, months, all_years, years, present_locations, location_ids] =
+      [
+        fn -> Lifelist.generate(scope, filter) end,
+        fn -> Lifelist.months(scope, %{filter | month: nil}) end,
+        fn -> all_years || years_desc(scope, book: filter.book) end,
+        fn -> unless_whole_list(years_filter, &years_desc(scope, &1)) end,
+        fn -> present_locations || load_present_locations(scope, filter.book) end,
+        fn -> unless_whole_list(location_filter, &Lifelist.location_ids(scope, &1)) end
+      ]
+      |> Enum.map(&Task.async/1)
+      # The queries have their own timeouts.
+      |> Task.await_many(:infinity)
+
+    %{
+      lifelist: lifelist,
+      months: months,
+      all_years: all_years,
+      years: years || all_years,
+      present_locations: present_locations,
+      location_ids: location_ids || Enum.map(present_locations, & &1.id)
+    }
   end
 
-  defp filtered_location_ids(scope, filter, present_locations) do
-    if Lifelist.Filter.all_observations?(filter),
-      do: Enum.map(present_locations, & &1.id),
-      else: Lifelist.location_ids(scope, filter)
+  defp years_desc(scope, filter), do: Lifelist.years(scope, filter) |> Enum.reverse()
+
+  defp load_present_locations(scope, book) do
+    Lifelist.location_ids(scope, book: book) |> Kjogvi.Geo.get_locations_by_ids()
+  end
+
+  # `nil` when nothing narrows the list: the whole list's values are the same.
+  defp unless_whole_list(filter, load) do
+    if !Lifelist.Filter.all_observations?(filter), do: load.(filter)
   end
 
   defp with_book(filter, nil), do: filter
