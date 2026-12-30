@@ -148,7 +148,11 @@ defmodule KjogviWeb.Plug do
     end
   end
 
-  defp render_not_found(conn) do
+  @doc """
+  Responds with the 404 page in the app layout and halts. Needs the scope to be
+  set.
+  """
+  def render_not_found(conn) do
     conn
     |> put_status(:not_found)
     |> put_view(KjogviWeb.ErrorHTML)

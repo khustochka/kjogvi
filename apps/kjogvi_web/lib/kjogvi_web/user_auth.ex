@@ -301,9 +301,7 @@ defmodule KjogviWeb.UserAuth do
       if user && Accounts.admin?(user) do
         conn
       else
-        conn
-        |> send_resp(:not_found, "Not found")
-        |> halt()
+        KjogviWeb.Plug.render_not_found(conn)
       end
     end)
   end
