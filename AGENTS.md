@@ -70,6 +70,20 @@ Every page (LiveView `render/1` and controller template) wraps its content in `<
 ### LiveView data
 Default to plain assigns and lists. Don't reach for streams reflexively — use a stream only where it's genuinely warranted (large or append-heavy collections), not as the go-to.
 
+### Links
+**1. Pick the attribute by where the link goes.** `patch` for the same LiveView, `href` for everything else.
+
+- `patch` — stays in the current LiveView process: only `handle_params/3` runs and only the diff is sent. For filters, sorting, pagination, tabs. Never for a controller route or another LiveView.
+- `href` — a regular full page load. For any other page, LiveView or controller.
+- `navigate` — starts another LiveView over the open socket, without a page reload, but only within the same `live_session`. Not needed for new links; existing ones are fine.
+
+A `patch` link clicked before the LiveView has joined reloads the *current* page, losing the click. The slower the `mount`/`handle_params`, the longer that window, so keep them fast.
+
+**2. For `href` only, pick the tag.** `<.link href={...}>` and `<a href={...}>` produce the same link; `patch`, `navigate` and `method` (e.g. `method="delete"`) work only with `<.link>`.
+
+- In long lists use `<a>`. Its fixed parts, such as `class`, are sent once for all rows, while anything passed to `<.link>` (or any other component) is resent for every row.
+- Elsewhere either is fine.
+
 ### Components
 [`CoreComponents`](./apps/kjogvi_web/lib/kjogvi_web/components/core_components.ex) (`<.icon>`, `<.input>`, `<.button>`, `<.flash>`, etc.) is the stock module Phoenix generates. It's kept largely as-is for reference and should be replaced over time by more specific, purpose-built components for this app — prefer (or add) a dedicated component over reaching for a generic CoreComponent.
 
