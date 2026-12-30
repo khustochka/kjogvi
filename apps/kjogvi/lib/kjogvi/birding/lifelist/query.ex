@@ -9,6 +9,7 @@ defmodule Kjogvi.Birding.Lifelist.Query do
   alias Kjogvi.Birding.Lifelist.Filter
   alias Kjogvi.Birding.Checklist
   alias Kjogvi.Birding.Observation
+  alias Kjogvi.Geo.Location
 
   @typep filter_or_keyword() :: Lifelist.filter() | keyword()
 
@@ -138,23 +139,29 @@ defmodule Kjogvi.Birding.Lifelist.Query do
       |> distinct(true)
       |> select([_o, c], c.location_id)
 
-    # Each checklist location's level FK ancestors (`country_id … site_id`), unioned.
-    ancestor_ids =
-      Kjogvi.Geo.Location.level_fks()
-      |> Enum.map(fn fk ->
-        from(cl in Kjogvi.Geo.Location,
-          where: cl.id in subquery(checklist_location_ids) and not is_nil(field(cl, ^fk)),
-          select: field(cl, ^fk)
+    recorded_locations =
+      from(l in Location,
+        where: l.id in subquery(checklist_location_ids),
+        select: map(l, ^[:id | Location.level_fks()])
+      )
+
+    # The recorded locations and their level FK ancestors (`country_id … site_id`), unioned.
+    recorded_or_ancestor_ids =
+      [:id | Location.level_fks()]
+      |> Enum.map(fn key ->
+        from(r in "recorded_locations",
+          where: not is_nil(field(r, ^key)),
+          select: %{id: field(r, ^key)}
         )
       end)
       |> Enum.reduce(&union(&2, ^&1))
 
-    from(ll in Kjogvi.Geo.Location,
+    # Materialized, so that the observations are scanned once and not per level.
+    from(ll in Location,
       where: ll.location_type in [:country, :subdivision1],
-      where:
-        ll.id in subquery(checklist_location_ids) or
-          ll.id in subquery(ancestor_ids),
+      where: ll.id in subquery(recorded_or_ancestor_ids),
       select: ll.id
     )
+    |> with_cte("recorded_locations", as: ^recorded_locations, materialized: true)
   end
 end

@@ -86,11 +86,17 @@ defmodule KjogviWeb.Live.Lifelist.Index do
   defp handle_lifelist_params(%{assigns: assigns} = socket, params) do
     scope = assigns.current_scope
 
-    # Book lifelists cover every observation, so the book doesn't change the years.
+    # Book lifelists cover every observation, so the book doesn't change the years
+    # or locations.
     socket =
       socket
       |> assign_new(:all_years, fn ->
         Lifelist.years(scope, book: assigns.book) |> Enum.reverse()
+      end)
+      # Which locations to show as pills: countries/subdivisions with observations
+      # across the whole lifelist (ignoring the current filter).
+      |> assign_new(:present_locations, fn ->
+        Kjogvi.Geo.get_locations_by_ids(Lifelist.location_ids(scope, book: assigns.book))
       end)
       |> assign_new(:preferences, fn -> Params.preferences(scope) end)
 
@@ -114,11 +120,6 @@ defmodule KjogviWeb.Live.Lifelist.Index do
       Lifelist.months(scope, Map.put(filter, :month, nil))
       |> then(&Util.Enum.zip_inclusion(@all_months, &1))
 
-    # Which locations to show as pills: countries/subdivisions with observations
-    # across the whole lifelist (ignoring the current filter).
-    present_locations =
-      Kjogvi.Geo.get_locations_by_ids(Lifelist.location_ids(scope, book: assigns.book))
-
     # Which of those pills are active: locations with observations within the
     # current filtered subset.
     active_location_ids =
@@ -126,7 +127,7 @@ defmodule KjogviWeb.Live.Lifelist.Index do
       |> MapSet.new()
 
     location_context =
-      Kjogvi.Geo.get_lifelist_location_context(present_locations, filter.location)
+      Kjogvi.Geo.get_lifelist_location_context(assigns.present_locations, filter.location)
 
     location_siblings =
       location_context.siblings
