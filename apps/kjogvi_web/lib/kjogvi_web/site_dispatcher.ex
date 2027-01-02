@@ -30,6 +30,11 @@ defmodule KjogviWeb.SiteDispatcher do
   end
 
   @doc """
+  Name of the header carrying the token.
+  """
+  def header, do: @header
+
+  @doc """
   Whether the request is for a standalone site, valid or not. Relies on the header
   alone, so it also answers for requests that failed before being dispatched.
   """

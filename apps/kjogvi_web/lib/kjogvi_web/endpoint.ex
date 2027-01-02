@@ -55,5 +55,10 @@ defmodule KjogviWeb.Endpoint do
   plug Plug.MethodOverride
   plug Plug.Head
   plug Plug.Session, @session_options
+
+  if Application.compile_env(:kjogvi_web, :dev_routes) do
+    plug KjogviWeb.DevStandaloneProxy
+  end
+
   plug KjogviWeb.SiteDispatcher
 end

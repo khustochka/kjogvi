@@ -25,6 +25,8 @@ defmodule KjogviWeb.Live.Admin.Users.Settings do
 
   use KjogviWeb, :live_view
 
+  require Kjogvi.Config
+
   alias Kjogvi.Accounts
   alias Kjogvi.Accounts.StandaloneSite
   alias Kjogvi.Accounts.User
@@ -216,6 +218,16 @@ defmodule KjogviWeb.Live.Admin.Users.Settings do
               >{@user.standalone_token}</code>
               <.copy_button id="copy-standalone-token" target="standalone-token" label="Copy token" />
             </div>
+            <%= Kjogvi.Config.with_dev_routes do %>
+              <.link
+                :if={@user.standalone_token}
+                id="view-standalone-site"
+                href={KjogviWeb.DevStandaloneProxy.url(@user, @socket.host_uri)}
+                target="_blank"
+                class="text-sm text-forest-600 hover:underline"
+                phx-no-format
+              >View standalone site</.link>
+            <% end %>
 
             <div class="flex flex-wrap gap-2">
               <.button
