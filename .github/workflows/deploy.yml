@@ -76,7 +76,7 @@ jobs:
           git checkout
 
       - name: Set up helm
-        uses: azure/setup-helm@v4
+        uses: azure/setup-helm@v5
 
       - name: Open tunnel to the cluster API
         shell: bash
