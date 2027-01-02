@@ -27,6 +27,7 @@ import topbar from "../vendor/topbar"
 import LocationMapPicker from "./hooks/location_map_picker"
 import AutocompletePicker from "./hooks/autocomplete_picker"
 import ImageUploadPreview from "./hooks/image_upload_preview"
+import navigateWhileJoining from "./navigate_while_joining"
 import "./submit_shortcut"
 import "./connection_grace"
 
@@ -51,6 +52,8 @@ const liveSocket = new LiveSocket("/live", Socket, {
 topbar.config({barColors: {0: "#29d"}, shadowColor: "rgba(0, 0, 0, .3)"})
 window.addEventListener("phx:page-loading-start", _info => topbar.show(300))
 window.addEventListener("phx:page-loading-stop", _info => topbar.hide())
+
+navigateWhileJoining(liveSocket)
 
 // connect if there are any LiveViews on the page
 liveSocket.connect()
