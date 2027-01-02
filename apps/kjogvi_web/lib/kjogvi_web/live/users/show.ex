@@ -20,16 +20,12 @@ defmodule KjogviWeb.Live.Users.Show do
   def mount(_params, _session, %{assigns: assigns} = socket) do
     scope = assigns.current_scope
 
-    primary_lists = [
-      {
-        "Last #{@top_lifelist_num} lifers",
-        Lifelist.top(scope, @top_lifelist_num)
-      },
-      {
-        Live.Lifelist.Presenter.title(year: 2026),
-        Lifelist.top(scope, @top_lifelist_num, year: 2026)
-      }
-    ]
+    life_list = {
+      "Last #{@top_lifelist_num} lifers",
+      Lifelist.top(scope, @top_lifelist_num)
+    }
+
+    primary_lists = [life_list | latest_year_lists(scope)]
 
     country_lists =
       @default_countries
@@ -56,6 +52,16 @@ defmodule KjogviWeb.Live.Users.Show do
      |> assign(:page_title, "Birding home")
      |> assign(:lists, primary_lists ++ country_lists)
      |> assign(:logbook_entries, logbook_entries)}
+  end
+
+  # Empty when the user has no observations yet.
+  defp latest_year_lists(scope) do
+    for year <- scope |> Lifelist.years() |> Enum.take(-1) do
+      {
+        Live.Lifelist.Presenter.title(year: year),
+        Lifelist.top(scope, @top_lifelist_num, year: year)
+      }
+    end
   end
 
   @impl true
