@@ -20,6 +20,8 @@ defmodule Kjogvi.Accounts.User do
     field :default_book_signature, :string
     # Opaque, stable public identifier (used e.g. in image storage paths).
     field :public_token, :string
+    # Identifies the user's standalone site, see `Kjogvi.Accounts.StandaloneSite`.
+    field :standalone_token, :string, redact: true
     # Legacy dumping-ground column, superseded by UserProfile/UserPreferences.
     # Retained (as an untyped map) only to preserve existing data for a possible
     # later manual migration; no code reads or writes it.
@@ -134,6 +136,16 @@ defmodule Kjogvi.Accounts.User do
     user
     |> change(default_book_signature: signature)
     |> validate_format(:default_book_signature, ~r{\A[^/]+/[^/]+\z})
+  end
+
+  @doc """
+  Changeset replacing `standalone_token`. Not for user-facing forms: only
+  administrators manage it, through `Kjogvi.Accounts.StandaloneSite`.
+  """
+  def standalone_token_changeset(user, token) do
+    user
+    |> change(standalone_token: token)
+    |> unique_constraint(:standalone_token)
   end
 
   # Assigns a public token on first creation, leaving any existing one intact.

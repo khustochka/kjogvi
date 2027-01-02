@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict SElX7YPjydqtH3hyttFVMLi183dN2BKbezS1mnTUF8Su10I9xFibwZ21FGeyFcD
+\restrict efgQwNQShXmcAWhhqmBsRbcNr76zzigc7lG9twdJA8umCGyJNxQc1ALa9p0PQbC
 
 -- Dumped from database version 18.7 (Debian 18.7-1.pgdg13+5)
 -- Dumped by pg_dump version 19.0
@@ -1017,7 +1017,8 @@ CREATE TABLE public.users (
     default_book_signature character varying(255),
     public_token character varying(255) NOT NULL,
     nickname character varying(255) NOT NULL,
-    display_name character varying(255)
+    display_name character varying(255),
+    standalone_token character varying(255)
 );
 
 
@@ -1907,6 +1908,13 @@ CREATE UNIQUE INDEX users_public_token_index ON public.users USING btree (public
 
 
 --
+-- Name: users_standalone_token_index; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX users_standalone_token_index ON public.users USING btree (standalone_token);
+
+
+--
 -- Name: users_tokens_context_token_index; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -2180,7 +2188,7 @@ ALTER TABLE ONLY public.users_tokens
 -- PostgreSQL database dump complete
 --
 
-\unrestrict SElX7YPjydqtH3hyttFVMLi183dN2BKbezS1mnTUF8Su10I9xFibwZ21FGeyFcD
+\unrestrict efgQwNQShXmcAWhhqmBsRbcNr76zzigc7lG9twdJA8umCGyJNxQc1ALa9p0PQbC
 
 INSERT INTO public."schema_migrations" (version) VALUES (20231216191458);
 INSERT INTO public."schema_migrations" (version) VALUES (20231224012458);
@@ -2243,3 +2251,4 @@ INSERT INTO public."schema_migrations" (version) VALUES (20261207041752);
 INSERT INTO public."schema_migrations" (version) VALUES (20261207042307);
 INSERT INTO public."schema_migrations" (version) VALUES (20261227050049);
 INSERT INTO public."schema_migrations" (version) VALUES (20261227050933);
+INSERT INTO public."schema_migrations" (version) VALUES (20270102030140);

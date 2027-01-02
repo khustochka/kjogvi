@@ -83,6 +83,31 @@ defmodule KjogviWeb.Live.Admin.Users.SettingsTest do
       refute Accounts.login_disabled?(Accounts.get_user!(user.id))
     end
 
+    test "generates, regenerates and revokes the standalone site token", %{conn: conn} do
+      user = user_fixture()
+
+      {:ok, lv, _html} = live(conn, ~p"/admin/users/#{user.id}/settings")
+
+      assert has_element?(lv, "#standalone-token-none")
+      refute has_element?(lv, "#revoke-standalone-token")
+
+      lv |> element("#generate-standalone-token", "Generate token") |> render_click()
+
+      first_token = Accounts.get_user!(user.id).standalone_token
+      assert has_element?(lv, "#standalone-token", first_token)
+
+      lv |> element("#generate-standalone-token", "Regenerate token") |> render_click()
+
+      second_token = Accounts.get_user!(user.id).standalone_token
+      assert second_token != first_token
+      assert has_element?(lv, "#standalone-token", second_token)
+
+      lv |> element("#revoke-standalone-token") |> render_click()
+
+      assert has_element?(lv, "#standalone-token-none")
+      assert Accounts.get_user!(user.id).standalone_token == nil
+    end
+
     test "shows the user's default taxonomy read-only", %{conn: conn} do
       user = user_fixture(default_book_signature: "clements/v2023")
 

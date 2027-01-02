@@ -1,8 +1,8 @@
 defmodule KjogviWeb.Live.Admin.Users.Settings do
   @moduledoc """
   Admin page for the per-user settings (`Kjogvi.Settings.User`) of a single
-  user: the login kill switch, Birdnik access, and the user's (read-only)
-  default taxonomy.
+  user: the login kill switch, Birdnik access, the standalone site token, and
+  the user's (read-only) default taxonomy.
 
   Like the site settings page, the login flag is stored negatively
   (`login_disabled`) but presented positively — the page states whether *login*
@@ -14,6 +14,9 @@ defmodule KjogviWeb.Live.Admin.Users.Settings do
   flag; the user gets it
   only if Birdnik is also configured for the site (`Kjogvi.Birdnik.enabled?/1`).
 
+  The standalone site token (`Kjogvi.Accounts.StandaloneSite`) is shown in full,
+  as it has to be copied into the reverse proxy's configuration.
+
   The default taxonomy (`user.default_book_signature`) is shown but not
   editable: it pins which taxonomy the user's observations are recorded
   against, so it can only change through an explicit taxonomy migration, never a
@@ -23,6 +26,7 @@ defmodule KjogviWeb.Live.Admin.Users.Settings do
   use KjogviWeb, :live_view
 
   alias Kjogvi.Accounts
+  alias Kjogvi.Accounts.StandaloneSite
   alias Kjogvi.Accounts.User
 
   @impl true
@@ -67,6 +71,24 @@ defmodule KjogviWeb.Live.Admin.Users.Settings do
      socket
      |> put_flash(:info, "Login #{verb} for #{User.display_name(user)}.")
      |> assign_login_state()}
+  end
+
+  def handle_event("generate_standalone_token", _params, socket) do
+    {:ok, user} = StandaloneSite.generate_token(socket.assigns.user)
+
+    {:noreply,
+     socket
+     |> put_flash(:info, "Standalone site token generated for #{User.display_name(user)}.")
+     |> assign(:user, user)}
+  end
+
+  def handle_event("revoke_standalone_token", _params, socket) do
+    {:ok, user} = StandaloneSite.revoke_token(socket.assigns.user)
+
+    {:noreply,
+     socket
+     |> put_flash(:info, "Standalone site token revoked for #{User.display_name(user)}.")
+     |> assign(:user, user)}
   end
 
   defp assign_login_state(socket) do
@@ -168,6 +190,49 @@ defmodule KjogviWeb.Live.Admin.Users.Settings do
             >
               {if @birdnik_enabled, do: "Disable Birdnik", else: "Enable Birdnik"}
             </.button>
+          </div>
+        </section>
+
+        <section id="standalone-site" class="border border-slate-300 rounded-lg p-6">
+          <.h2 class="mb-4!">Standalone site</.h2>
+
+          <p class="text-sm text-slate-700 mb-4">
+            Serve this user's public pages on a separate domain as their personal site.
+            The token tells the app whose site a request is for.
+          </p>
+
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <p :if={is_nil(@user.standalone_token)} id="standalone-token-none" class="text-slate-600">
+              No token
+            </p>
+            <code
+              :if={@user.standalone_token}
+              id="standalone-token"
+              class="break-all text-slate-900"
+              phx-no-format
+            >{@user.standalone_token}</code>
+
+            <div class="flex flex-wrap gap-2">
+              <.button
+                id="generate-standalone-token"
+                phx-click="generate_standalone_token"
+                data-confirm={
+                  @user.standalone_token &&
+                    "The current token will stop working, taking the site down until the new one is configured. Continue?"
+                }
+              >
+                {if @user.standalone_token, do: "Regenerate token", else: "Generate token"}
+              </.button>
+              <.button
+                :if={@user.standalone_token}
+                id="revoke-standalone-token"
+                phx-click="revoke_standalone_token"
+                data-confirm="This will take the standalone site down. Continue?"
+                variant="danger"
+              >
+                Revoke token
+              </.button>
+            </div>
           </div>
         </section>
       </div>
