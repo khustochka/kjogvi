@@ -96,8 +96,17 @@ if config_env() == :prod do
   # Port in the URL can be different from the one the server runs on
   url_port = String.to_integer(System.get_env("PHX_PORT") || "80")
 
+  # Domains of users' standalone sites, comma-separated, without a scheme:
+  # STANDALONE_DOMAINS=birds.example.com,other.example.org
+  # LiveView sockets are accepted from these in addition to PHX_HOST.
+  standalone_domains =
+    "STANDALONE_DOMAINS"
+    |> System.get_env("")
+    |> String.split([",", " "], trim: true)
+
   config :kjogvi_web, KjogviWeb.Endpoint,
     url: [host: host, port: url_port, scheme: scheme],
+    check_origin: Enum.map([host | standalone_domains], &"//#{&1}"),
     http: [
       # Enable IPv6 and bind on all interfaces.
       # Set it to  {0, 0, 0, 0, 0, 0, 0, 1} for local network only access.
