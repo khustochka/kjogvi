@@ -6,7 +6,7 @@
 >
   <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-center gap-x-6 gap-y-2">
     <.link
-      href={~p"/users/#{@scope.subject_user.nickname}"}
+      href={user_home_path(@scope)}
       class="font-header text-lg font-semibold text-blue-menu no-underline hover:text-blue-menu-hover"
     >
       {User.display_name(@scope.subject_user)}
@@ -15,7 +15,7 @@
     <ul class="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
       <li>
         <.link
-          href={~p"/users/#{@scope.subject_user.nickname}/lifelist"}
+          href={lifelist_path(@scope)}
           class="text-base text-blue-menu no-underline border-b-2 border-transparent pb-0.5 hover:border-blue-menu-border hover:text-blue-menu-hover"
         >
           Lifelist
@@ -23,7 +23,7 @@
       </li>
       <li>
         <.link
-          href={~p"/users/#{@scope.subject_user.nickname}/photos"}
+          href={photos_path(@scope)}
           class="text-base text-blue-menu no-underline border-b-2 border-transparent pb-0.5 hover:border-blue-menu-border hover:text-blue-menu-hover"
         >
           Photos

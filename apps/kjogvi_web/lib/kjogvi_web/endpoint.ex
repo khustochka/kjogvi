@@ -55,5 +55,5 @@ defmodule KjogviWeb.Endpoint do
   plug Plug.MethodOverride
   plug Plug.Head
   plug Plug.Session, @session_options
-  plug KjogviWeb.Router
+  plug KjogviWeb.SiteDispatcher
 end

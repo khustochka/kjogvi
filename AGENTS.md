@@ -19,6 +19,8 @@ Every request runs in an **area**, carried by `Kjogvi.Scope` (`apps/kjogvi/lib/k
 
 The browser pipeline calls `fetch_current_scope`; each scoped route group sets its area via `put_area_*` plugs and `mount_area_*` on_mounts (`KjogviWeb.UserAuth`). The scope struct holds `current_user`, `subject_user`, and `area`.
 
+**Standalone sites.** A user's public pages can also be served on a separate domain as their personal site. The reverse proxy marks such requests with the user's token (`Kjogvi.Accounts.StandaloneSite`) in the `x-standalone-token` header, and `KjogviWeb.SiteDispatcher` sends them to `KjogviWeb.StandaloneRouter` instead of the main router. The scope is the `:user` area with `standalone: true` and no `current_user`; pages live at top-level URLs (`/`, `/lifelist`), and routes not listed in that router don't exist there. Link to pages that exist on both through the scope-aware helpers in `KjogviWeb.Paths`, not a literal `~p"/users/..."`.
+
 **One LiveView often serves several areas** with different input data — e.g. `Live.Lifelist.Index` renders the community lifelist (`/community/lifelist`), a public user lifelist (`/users/:username/lifelist`), and the private lifelist (`/my/lifelist`); likewise `Live.Photos.Index`. Such LVs branch on `scope.area` rather than being duplicated.
 
 ### Architecture
@@ -149,6 +151,7 @@ Add and update tests for all new and changed code before committing, but be wary
 | [mix.exs](./mix.exs) | Umbrella config, development aliases |
 | [config/config.exs](./config/config.exs) | Ornithologue & Tailwind setup |
 | [apps/kjogvi_web/lib/kjogvi_web/router.ex](./apps/kjogvi_web/lib/kjogvi_web/router.ex) | Main router, area route groups, auth pipelines |
+| [apps/kjogvi_web/lib/kjogvi_web/standalone_router.ex](./apps/kjogvi_web/lib/kjogvi_web/standalone_router.ex) | Router of users' standalone sites |
 | [apps/kjogvi/lib/kjogvi/scope.ex](./apps/kjogvi/lib/kjogvi/scope.ex) | `Kjogvi.Scope`: current/subject user + area |
 | [apps/kjogvi/lib/kjogvi/settings.ex](./apps/kjogvi/lib/kjogvi/settings.ex) | Site-wide settings & feature flags |
 | [apps/kjogvi_web/lib/kjogvi_web/user_auth.ex](./apps/kjogvi_web/lib/kjogvi_web/user_auth.ex) | Auth + `put_area_*` / `mount_area_*` on_mounts |

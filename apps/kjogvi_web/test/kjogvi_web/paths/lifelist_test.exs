@@ -36,6 +36,18 @@ defmodule KjogviWeb.Paths.LifelistTest do
   end
 
   describe "lifelist_path/2 routes by section" do
+    test "a standalone site has its lifelist at the top level" do
+      user = Kjogvi.AccountsFixtures.user_fixture()
+      scope = %Scope{area: :user, subject_user: user, standalone: true}
+      location = insert(:location, slug: "ukraine")
+
+      assert lifelist_path(scope) == "/lifelist"
+      assert lifelist_path(scope, year: 2023) == "/lifelist/2023"
+      assert lifelist_path(scope, location: location) == "/lifelist/ukraine"
+      assert lifelist_path(scope, year: 2023, location: location) == "/lifelist/2023/ukraine"
+      assert lifelist_path(scope, sort: :taxonomy) == "/lifelist?sort=taxonomy"
+    end
+
     test "the :user section points to the public user URL space" do
       user = Kjogvi.AccountsFixtures.user_fixture()
       scope = %Scope{area: :user, subject_user: user}

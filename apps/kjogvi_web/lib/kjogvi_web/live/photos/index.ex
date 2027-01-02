@@ -1,6 +1,7 @@
 defmodule KjogviWeb.Live.Photos.Index do
   @moduledoc """
-  Public gallery of images from all users, newest first.
+  Public gallery of images, newest first: from all users in the community area,
+  from one user in theirs.
   """
 
   use KjogviWeb, :live_view
@@ -48,7 +49,7 @@ defmodule KjogviWeb.Live.Photos.Index do
         <.pagination
           id="photos-pagination-top"
           meta={@meta}
-          path={photos_path(@current_scope)}
+          path={&photos_path(@current_scope, &1)}
           label="Pagination (top)"
           class="mb-2"
           anchor="photos-pagination-top"
@@ -74,27 +75,11 @@ defmodule KjogviWeb.Live.Photos.Index do
         <.pagination
           id="photos-pagination"
           meta={@meta}
-          path={photos_path(@current_scope)}
+          path={&photos_path(@current_scope, &1)}
           anchor="photos-pagination-top"
         />
       </div>
     </Layouts.app>
     """
-  end
-
-  # Pagination links resolve against the area's base path: the community
-  # gallery under /community/photos, a user's gallery under /users/:username/photos.
-  defp photos_path(%{area: :user, subject_user: %{nickname: nickname}}) do
-    fn
-      1 -> ~p"/users/#{nickname}/photos"
-      page -> ~p"/users/#{nickname}/photos/page/#{page}"
-    end
-  end
-
-  defp photos_path(%{area: :community}) do
-    fn
-      1 -> ~p"/community/photos"
-      page -> ~p"/community/photos/page/#{page}"
-    end
   end
 end

@@ -34,13 +34,19 @@ defmodule Kjogvi.Scope do
   """
   @type visibility() :: :public | :private
 
+  @typedoc """
+  `standalone` marks the `:user` area served as the subject user's standalone
+  site (see `Kjogvi.Accounts.StandaloneSite`). The data is the same; URLs and
+  layout differ.
+  """
   @type t() :: %__MODULE__{
           current_user: Kjogvi.Accounts.User.t() | nil,
           area: area(),
-          subject_user: Kjogvi.Accounts.User.t() | nil
+          subject_user: Kjogvi.Accounts.User.t() | nil,
+          standalone: boolean()
         }
 
-  defstruct current_user: nil, area: :community, subject_user: nil
+  defstruct current_user: nil, area: :community, subject_user: nil, standalone: false
 
   @doc """
   The user whose data the scope selects, or `nil` for an aggregate across all

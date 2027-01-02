@@ -6,6 +6,7 @@ defmodule KjogviWeb.Paths.LifelistPath do
   use KjogviWeb, :verified_routes
 
   alias KjogviWeb.Paths
+  alias KjogviWeb.Paths.StandalonePath
   alias Kjogvi.Birding.Lifelist
 
   @filter_exclude_from_query []
@@ -52,10 +53,15 @@ defmodule KjogviWeb.Paths.LifelistPath do
 
   # Routes the lifelist link to the area's own URL space. The private
   # (`:private`/`:admin`) lifelist lives under /my; a specific user's public
-  # lifelist under /users/:username; the community lifelist under /lifelist.
+  # lifelist under /users/:username, or at the top level of their standalone site;
+  # the community lifelist under /community.
   defp lifelist_gen_path(%{area: area} = _scope, year, location, query)
        when area in [:private, :admin] do
     my_lifelist_p(year, location, query)
+  end
+
+  defp lifelist_gen_path(%{area: :user, standalone: true}, year, location, query) do
+    StandalonePath.lifelist(year, location, query)
   end
 
   defp lifelist_gen_path(

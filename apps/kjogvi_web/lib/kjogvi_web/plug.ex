@@ -107,6 +107,7 @@ defmodule KjogviWeb.Plug do
     end
   end
 
+  defp lifelist_request?(["lifelist" | _]), do: true
   defp lifelist_request?(["community", "lifelist" | _]), do: true
   defp lifelist_request?(["users", _username, "lifelist" | _]), do: true
   defp lifelist_request?(_), do: false

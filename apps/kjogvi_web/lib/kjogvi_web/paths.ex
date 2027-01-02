@@ -5,6 +5,7 @@ defmodule KjogviWeb.Paths do
     quote do
       import KjogviWeb.Paths.LifelistPath
       import KjogviWeb.Paths.TaxonPath
+      import KjogviWeb.Paths.UserPath
     end
   end
 
