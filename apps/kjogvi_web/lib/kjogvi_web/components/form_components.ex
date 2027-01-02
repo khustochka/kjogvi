@@ -160,4 +160,72 @@ defmodule KjogviWeb.FormComponents do
       """
     end
   end
+
+  @doc """
+  Icon button copying the text of the element with the `target` ID to the clipboard.
+
+  Where the clipboard is unavailable (browsers allow it only over HTTPS and on
+  localhost), it selects the text instead, ready to be copied by hand.
+
+  ## Examples
+
+      <code id="token">{@token}</code>
+      <.copy_button id="copy-token" target="token" label="Copy token" />
+  """
+  attr :id, :string, required: true
+  attr :target, :string, required: true, doc: "ID of the element whose text is copied"
+  attr :label, :string, default: "Copy", doc: "tooltip and screen reader text"
+
+  def copy_button(assigns) do
+    ~H"""
+    <button
+      id={@id}
+      type="button"
+      phx-hook=".CopyText"
+      data-target={@target}
+      title={@label}
+      class="shrink-0 rounded p-1 text-slate-500 hover:bg-slate-200 hover:text-slate-900"
+    >
+      <span data-copy-icon><.icon name="hero-clipboard-document" class="block h-5 w-5" /></span>
+      <span data-copied-icon class="hidden">
+        <.icon name="hero-check" class="block h-5 w-5 text-emerald-700" />
+      </span>
+      <span data-label class="sr-only" aria-live="polite" phx-no-format>{@label}</span>
+      <script :type={Phoenix.LiveView.ColocatedHook} name=".CopyText">
+        export default {
+          mounted() {
+            const label = this.el.querySelector("[data-label]")
+            const original = label.textContent
+            const showCopied = (copied) => {
+              this.el.querySelector("[data-copy-icon]").classList.toggle("hidden", copied)
+              this.el.querySelector("[data-copied-icon]").classList.toggle("hidden", !copied)
+            }
+
+            this.el.addEventListener("click", async () => {
+              const target = document.getElementById(this.el.dataset.target)
+
+              try {
+                await navigator.clipboard.writeText(target.textContent.trim())
+                label.textContent = "Copied"
+                showCopied(true)
+              } catch {
+                window.getSelection().selectAllChildren(target)
+                label.textContent = "Selected, press copy"
+              }
+
+              clearTimeout(this.timer)
+              this.timer = setTimeout(() => {
+                label.textContent = original
+                showCopied(false)
+              }, 2000)
+            })
+          },
+          destroyed() {
+            clearTimeout(this.timer)
+          }
+        }
+      </script>
+    </button>
+    """
+  end
 end

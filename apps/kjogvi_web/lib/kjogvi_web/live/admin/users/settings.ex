@@ -205,12 +205,17 @@ defmodule KjogviWeb.Live.Admin.Users.Settings do
             <p :if={is_nil(@user.standalone_token)} id="standalone-token-none" class="text-slate-600">
               No token
             </p>
-            <code
+            <div
               :if={@user.standalone_token}
-              id="standalone-token"
-              class="break-all text-slate-900"
-              phx-no-format
-            >{@user.standalone_token}</code>
+              class="flex items-center gap-2 rounded-lg border border-slate-300 bg-slate-50 py-1.5 pl-3 pr-1.5"
+            >
+              <code
+                id="standalone-token"
+                class="break-all text-slate-900"
+                phx-no-format
+              >{@user.standalone_token}</code>
+              <.copy_button id="copy-standalone-token" target="standalone-token" label="Copy token" />
+            </div>
 
             <div class="flex flex-wrap gap-2">
               <.button

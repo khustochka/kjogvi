@@ -90,11 +90,13 @@ defmodule KjogviWeb.Live.Admin.Users.SettingsTest do
 
       assert has_element?(lv, "#standalone-token-none")
       refute has_element?(lv, "#revoke-standalone-token")
+      refute has_element?(lv, "#copy-standalone-token")
 
       lv |> element("#generate-standalone-token", "Generate token") |> render_click()
 
       first_token = Accounts.get_user!(user.id).standalone_token
       assert has_element?(lv, "#standalone-token", first_token)
+      assert has_element?(lv, ~s|#copy-standalone-token[data-target="standalone-token"]|)
 
       lv |> element("#generate-standalone-token", "Regenerate token") |> render_click()
 
