@@ -34,9 +34,6 @@ defmodule KjogviWeb.StandaloneSiteTest do
 
       assert has_element?(lv, ~s|h2 a[href="/lifelist/2023"]|, "2023 Year List")
       refute has_element?(lv, "h2", "2024 Year List")
-      assert has_element?(lv, ~s|#subject-user-menu a[href="/"]|)
-      assert has_element?(lv, ~s|#subject-user-menu a[href="/lifelist"]|)
-      assert has_element?(lv, ~s|#subject-user-menu a[href="/photos"]|)
     end
 
     test "the lifelist shows only the owner's species", %{conn: conn, user: user} do
@@ -79,6 +76,48 @@ defmodule KjogviWeb.StandaloneSiteTest do
       species = observe(user, ~D[2023-05-10])
 
       assert conn |> get(~p"/species/#{species}") |> html_response(200)
+    end
+  end
+
+  describe "layout" do
+    defp query(html, selector), do: html |> LazyHTML.from_document() |> LazyHTML.query(selector)
+
+    defp assert_no_trace_of_main_site(html) do
+      assert html |> query("#standalone-header a") |> LazyHTML.attribute("href") ==
+               ["/", "/lifelist", "/photos"]
+
+      refute html |> query("title") |> LazyHTML.text() =~ "Kjogvi"
+
+      for prefix <- ~w(/community /users /account /my /admin) do
+        assert html |> query(~s|a[href^="#{prefix}"]|) |> Enum.empty?()
+      end
+    end
+
+    test "pages have no trace of the main site", %{conn: conn, user: user} do
+      species = observe(user, ~D[2023-05-10])
+
+      for path <- ["/", "/lifelist", "/photos", ~p"/species/#{species}"] do
+        html = conn |> get(path) |> html_response(200)
+
+        assert_no_trace_of_main_site(html)
+        assert html |> query("title") |> LazyHTML.text() |> String.trim() != ""
+      end
+    end
+
+    test "error pages have no trace of the main site", %{conn: conn} do
+      conn |> get("/no/such/page") |> html_response(404) |> assert_no_trace_of_main_site()
+
+      {404, _headers, html} =
+        assert_error_sent :not_found, fn -> get(conn, "/species/Parus_minor") end
+
+      assert_no_trace_of_main_site(html)
+    end
+
+    test "the main site keeps its own header and title" do
+      html = build_conn() |> get("/") |> html_response(200)
+
+      assert html |> query("#standalone-header") |> Enum.empty?()
+      assert html |> query("title") |> LazyHTML.text() =~ "Kjogvi"
     end
   end
 

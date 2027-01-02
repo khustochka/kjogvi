@@ -29,6 +29,12 @@ defmodule KjogviWeb.SiteDispatcher do
     end
   end
 
+  @doc """
+  Whether the request is for a standalone site, valid or not. Relies on the header
+  alone, so it also answers for requests that failed before being dispatched.
+  """
+  def standalone?(conn), do: get_req_header(conn, @header) != []
+
   defp dispatch_standalone(conn, nil), do: refuse(conn)
 
   defp dispatch_standalone(conn, user) do

@@ -5,7 +5,8 @@ defmodule KjogviWeb.ErrorHTML do
   `render/2` is invoked by the endpoint (see `:render_errors` in config) for any
   error status. The error may have happened before the session, scope or CSP nonce
   were set, or because the database is down, so that page is a self-contained
-  document relying on none of them.
+  document relying on none of them. On a standalone site it has that site's header
+  and no mention of the communal one.
   """
   use KjogviWeb, :html
 
@@ -21,12 +22,13 @@ defmodule KjogviWeb.ErrorHTML do
     """
   end
 
-  def render(template, _assigns) do
+  def render(template, assigns) do
     {status, _format} = Integer.parse(template)
 
     assigns = %{
       status: status,
-      title: Phoenix.Controller.status_message_from_template(template)
+      title: Phoenix.Controller.status_message_from_template(template),
+      standalone: standalone?(assigns)
     }
 
     ~H"""
@@ -35,7 +37,7 @@ defmodule KjogviWeb.ErrorHTML do
       <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <title>{@title} · Kjogvi</title>
+        <title>{@title}{if !@standalone, do: " · Kjogvi"}</title>
         <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
         <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
         <link
@@ -46,7 +48,11 @@ defmodule KjogviWeb.ErrorHTML do
       </head>
       <body class="bg-white">
         <div class="max-w-screen-2xl min-h-screen mx-auto shadow-2xl">
-          <header class="bg-bg-beige border-b border-menu-border px-4 sm:px-6 lg:px-8 py-5">
+          <Layouts.standalone_header :if={@standalone} />
+          <header
+            :if={!@standalone}
+            class="bg-bg-beige border-b border-menu-border px-4 sm:px-6 lg:px-8 py-5"
+          >
             <nav aria-label="Main" class="mx-auto max-w-5xl">
               <ul class="flex flex-wrap items-center justify-center gap-x-8 gap-y-2">
                 <li><.menu_link href={~p"/"}>Home</.menu_link></li>
@@ -63,6 +69,9 @@ defmodule KjogviWeb.ErrorHTML do
     </html>
     """
   end
+
+  defp standalone?(%{conn: conn}), do: KjogviWeb.SiteDispatcher.standalone?(conn)
+  defp standalone?(_assigns), do: false
 
   attr :status, :integer, required: true
   attr :title, :string, required: true

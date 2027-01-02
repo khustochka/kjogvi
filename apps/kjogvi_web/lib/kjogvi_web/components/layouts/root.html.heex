@@ -18,7 +18,7 @@
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
     <link rel="manifest" href="/site.webmanifest" />
 
-    <.live_title suffix=" · Kjogvi">
+    <.live_title suffix={title_suffix(assigns[:current_scope])}>
       {assigns[:page_title] || ""}
     </.live_title>
 

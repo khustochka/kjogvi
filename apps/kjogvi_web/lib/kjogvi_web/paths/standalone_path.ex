@@ -2,8 +2,8 @@ defmodule KjogviWeb.Paths.StandalonePath do
   @moduledoc """
   Paths on a standalone site, verified against `KjogviWeb.StandaloneRouter`.
 
-  Not called from pages directly: the scope-aware helpers (`LifelistPath`,
-  `UserPath`) delegate here when the scope is standalone.
+  Used by the standalone layout. Pages go through the scope-aware helpers
+  (`LifelistPath`, `UserPath`), which delegate here when the scope is standalone.
   """
 
   use Phoenix.VerifiedRoutes,
